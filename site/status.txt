@@ -1,20 +1,95 @@
-Updated (Asia/Shanghai): 2026-11-28 17:13:08
-Updated (UTC): 2026-11-28 09:13:08
-Unprobed selected lines: 7
+Updated (Asia/Shanghai): 2026-11-28 18:42:54
+Updated (UTC): 2026-11-28 10:42:54
+Runner-unverified selected lines: 71
+Non-public/unprobed selected lines: 54
 
 Channels:
-- CCTV-1 综合: 2 line(s)
-- CCTV-5 体育: 3 line(s)
-- CCTV-13 新闻: 2 line(s)
-- 浙江卫视: 3 line(s)
+- CCTV-1 综合: 3 line(s); runner reachable 0, HD tagged 1, resolution unknown 2
+- CCTV-2 财经: 3 line(s); runner reachable 1, HD tagged 3, resolution unknown 0
+- CCTV-3 综艺: 3 line(s); runner reachable 1, HD tagged 3, resolution unknown 0
+- CCTV-4 中文国际: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- CCTV-5 体育: 3 line(s); runner reachable 3, HD tagged 3, resolution unknown 0
+- CCTV-6 电影: 3 line(s); runner reachable 1, HD tagged 3, resolution unknown 0
+- CCTV-7 国防军事: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- CCTV-8 电视剧: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- CCTV-9 纪录: 3 line(s); runner reachable 3, HD tagged 3, resolution unknown 0
+- CCTV-10 科教: 3 line(s); runner reachable 0, HD tagged 0, resolution unknown 2
+- CCTV-11 戏曲: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- CCTV-12 社会与法: 3 line(s); runner reachable 0, HD tagged 1, resolution unknown 2
+- CCTV-13 新闻: 3 line(s); runner reachable 3, HD tagged 3, resolution unknown 0
+- CCTV-14 少儿: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- CCTV-15 音乐: 3 line(s); runner reachable 1, HD tagged 2, resolution unknown 1
+- CCTV-16 奥林匹克: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- CCTV-17 农村农业: 3 line(s); runner reachable 1, HD tagged 3, resolution unknown 0
+- CCTV-5+ 体育赛事: 3 line(s); runner reachable 0, HD tagged 1, resolution unknown 2
+- CCTV-4K: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- CCTV-8K: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 央视台球: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 1
+- 央视文化精品: 3 line(s); runner reachable 1, HD tagged 1, resolution unknown 2
+- CCTV怀旧剧场: 0 line(s); runner reachable 0, HD tagged 0, resolution unknown 0
+- CCTV第一剧场: 0 line(s); runner reachable 0, HD tagged 0, resolution unknown 0
+- 北京卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 天津卫视: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- 河北卫视: 3 line(s); runner reachable 2, HD tagged 2, resolution unknown 1
+- 山西卫视: 3 line(s); runner reachable 1, HD tagged 2, resolution unknown 1
+- 内蒙古卫视: 3 line(s); runner reachable 1, HD tagged 2, resolution unknown 1
+- 辽宁卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 吉林卫视: 3 line(s); runner reachable 3, HD tagged 0, resolution unknown 3
+- 黑龙江卫视: 3 line(s); runner reachable 2, HD tagged 3, resolution unknown 0
+- 上海东方卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 江苏卫视: 3 line(s); runner reachable 1, HD tagged 3, resolution unknown 0
+- 浙江卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 安徽卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 福建东南卫视: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 1
+- 江西卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 山东卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 河南卫视: 3 line(s); runner reachable 2, HD tagged 1, resolution unknown 2
+- 湖北卫视: 3 line(s); runner reachable 3, HD tagged 3, resolution unknown 0
+- 湖南卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 广东卫视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 广西卫视: 3 line(s); runner reachable 1, HD tagged 2, resolution unknown 1
+- 海南卫视: 3 line(s); runner reachable 2, HD tagged 2, resolution unknown 1
+- 重庆卫视: 3 line(s); runner reachable 0, HD tagged 1, resolution unknown 2
+- 四川卫视: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 1
+- 贵州卫视: 3 line(s); runner reachable 1, HD tagged 3, resolution unknown 0
+- 云南卫视: 3 line(s); runner reachable 1, HD tagged 2, resolution unknown 1
+- 西藏卫视: 3 line(s); runner reachable 2, HD tagged 1, resolution unknown 2
+- 陕西卫视: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 1
+- 甘肃卫视: 3 line(s); runner reachable 1, HD tagged 2, resolution unknown 1
+- 青海卫视: 3 line(s); runner reachable 1, HD tagged 1, resolution unknown 2
+- 宁夏卫视: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 1
+- 新疆卫视: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 1
+- 浙江公共新闻: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 浙江国际: 3 line(s); runner reachable 0, HD tagged 2, resolution unknown 0
+- 浙江教科影视: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 浙江经济生活: 2 line(s); runner reachable 0, HD tagged 2, resolution unknown 0
+- 浙江民生休闲: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 浙江钱江都市: 3 line(s); runner reachable 0, HD tagged 3, resolution unknown 0
+- 浙江少儿: 1 line(s); runner reachable 0, HD tagged 1, resolution unknown 0
+- 绍兴影视: 1 line(s); runner reachable 0, HD tagged 1, resolution unknown 0
+- 绍兴综合: 1 line(s); runner reachable 0, HD tagged 0, resolution unknown 0
+- 浙江遂昌: 1 line(s); runner reachable 0, HD tagged 1, resolution unknown 0
+- 浙江数码时代: 1 line(s); runner reachable 0, HD tagged 1, resolution unknown 0
+- 诸暨新闻综合: 1 line(s); runner reachable 0, HD tagged 1, resolution unknown 0
+- 诸暨影视娱乐: 0 line(s); runner reachable 0, HD tagged 0, resolution unknown 0
+
+Missing channels (not published):
+- CCTV怀旧剧场
+- CCTV第一剧场
+- 诸暨影视娱乐
 
 Sources:
 - ccsh-lite: fetched 2462 entries
 - iptv-org-cn: fetched 157 entries
+- iptv-org-cn-streams: fetched 523 entries
+- collect-iptv: fetched 557 entries
+- best-fan-cctv: fetched 165 entries
+- best-fan-province: fetched 240 entries
 
 Failures (counts only; URLs omitted):
-- http_502: 6
+- explicit_sd_excluded: 61
+- http_502: 58
 - not_hls_manifest: 1
-- not_hls_playlist_url: 4
-- probe_failed: 19
-- query_or_fragment_rejected: 55
+- not_hls_playlist_url: 52
+- probe_failed: 47
+- query_or_fragment_rejected: 807

@@ -4,28 +4,779 @@
       "id": "CCTV1.cn",
       "name": "CCTV-1 综合",
       "group": "央视频道",
-      "aliases": ["CCTV1", "CCTV-1", "CCTV-1 综合", "中央电视台综合频道", "央视一套"],
+      "aliases": [
+        "CCTV-1 综合",
+        "CCTV1",
+        "CCTV-1",
+        "中央电视台综合频道",
+        "央视1套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV2.cn",
+      "name": "CCTV-2 财经",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-2 财经",
+        "CCTV2",
+        "CCTV-2",
+        "中央电视台财经频道",
+        "央视2套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV3.cn",
+      "name": "CCTV-3 综艺",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-3 综艺",
+        "CCTV3",
+        "CCTV-3",
+        "中央电视台综艺频道",
+        "央视3套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV4.cn",
+      "name": "CCTV-4 中文国际",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-4 中文国际",
+        "CCTV4",
+        "CCTV-4",
+        "中央电视台中文国际频道",
+        "央视4套"
+      ],
       "allowed_hosts": []
     },
     {
       "id": "CCTV5.cn",
       "name": "CCTV-5 体育",
       "group": "央视频道",
-      "aliases": ["CCTV5", "CCTV-5", "CCTV-5 体育", "中央电视台体育频道", "央视五套"],
+      "aliases": [
+        "CCTV-5 体育",
+        "CCTV5",
+        "CCTV-5",
+        "中央电视台体育频道",
+        "央视5套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV6.cn",
+      "name": "CCTV-6 电影",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-6 电影",
+        "CCTV6",
+        "CCTV-6",
+        "中央电视台电影频道",
+        "央视6套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV7.cn",
+      "name": "CCTV-7 国防军事",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-7 国防军事",
+        "CCTV7",
+        "CCTV-7",
+        "中央电视台国防军事频道",
+        "央视7套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV8.cn",
+      "name": "CCTV-8 电视剧",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-8 电视剧",
+        "CCTV8",
+        "CCTV-8",
+        "中央电视台电视剧频道",
+        "央视8套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV9.cn",
+      "name": "CCTV-9 纪录",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-9 纪录",
+        "CCTV9",
+        "CCTV-9",
+        "中央电视台纪录频道",
+        "央视9套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV10.cn",
+      "name": "CCTV-10 科教",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-10 科教",
+        "CCTV10",
+        "CCTV-10",
+        "中央电视台科教频道",
+        "央视10套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV11.cn",
+      "name": "CCTV-11 戏曲",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-11 戏曲",
+        "CCTV11",
+        "CCTV-11",
+        "中央电视台戏曲频道",
+        "央视11套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV12.cn",
+      "name": "CCTV-12 社会与法",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-12 社会与法",
+        "CCTV12",
+        "CCTV-12",
+        "中央电视台社会与法频道",
+        "央视12套"
+      ],
       "allowed_hosts": []
     },
     {
       "id": "CCTV13.cn",
       "name": "CCTV-13 新闻",
       "group": "央视频道",
-      "aliases": ["CCTV13", "CCTV-13", "CCTV-13 新闻", "中央电视台新闻频道", "央视新闻"],
+      "aliases": [
+        "CCTV-13 新闻",
+        "CCTV13",
+        "CCTV-13",
+        "中央电视台新闻频道",
+        "央视13套"
+      ],
       "allowed_hosts": []
     },
     {
-      "id": "ZhejiangSatelliteTV.cn",
+      "id": "CCTV14.cn",
+      "name": "CCTV-14 少儿",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-14 少儿",
+        "CCTV14",
+        "CCTV-14",
+        "中央电视台少儿频道",
+        "央视14套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV15.cn",
+      "name": "CCTV-15 音乐",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-15 音乐",
+        "CCTV15",
+        "CCTV-15",
+        "中央电视台音乐频道",
+        "央视15套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV16.cn",
+      "name": "CCTV-16 奥林匹克",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-16 奥林匹克",
+        "CCTV16",
+        "CCTV-16",
+        "中央电视台奥林匹克频道",
+        "央视16套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV17.cn",
+      "name": "CCTV-17 农村农业",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-17 农村农业",
+        "CCTV17",
+        "CCTV-17",
+        "中央电视台农村农业频道",
+        "央视17套"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV5Plus.cn",
+      "name": "CCTV-5+ 体育赛事",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-5+ 体育赛事",
+        "CCTV5+",
+        "CCTV-5+",
+        "CCTV5 Plus"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV4K.cn",
+      "name": "CCTV-4K",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-4K",
+        "CCTV4K"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV8K.cn",
+      "name": "CCTV-8K",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV-8K",
+        "CCTV8K"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTVBall.cn",
+      "name": "央视台球",
+      "group": "央视频道",
+      "aliases": [
+        "央视台球"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTVCulture.cn",
+      "name": "央视文化精品",
+      "group": "央视频道",
+      "aliases": [
+        "央视文化精品",
+        "CCTV文化精品"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTVClassic.cn",
+      "name": "CCTV怀旧剧场",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV怀旧剧场"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTVTheatre.cn",
+      "name": "CCTV第一剧场",
+      "group": "央视频道",
+      "aliases": [
+        "CCTV第一剧场"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "Satellite北京.cn",
+      "name": "北京卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "北京卫视",
+        "BRTV 北京卫视",
+        "BRTV Beijing Satellite TV",
+        "北京卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite天津.cn",
+      "name": "天津卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "天津卫视",
+        "天津卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite河北.cn",
+      "name": "河北卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "河北卫视",
+        "河北卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite山西.cn",
+      "name": "山西卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "山西卫视",
+        "山西卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite内蒙古.cn",
+      "name": "内蒙古卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "内蒙古卫视",
+        "内蒙古卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite辽宁.cn",
+      "name": "辽宁卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "辽宁卫视",
+        "辽宁卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite吉林.cn",
+      "name": "吉林卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "吉林卫视",
+        "吉林卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite黑龙江.cn",
+      "name": "黑龙江卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "黑龙江卫视",
+        "黑龙江卫视高清",
+        "黑龙卫视"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite上海东方.cn",
+      "name": "上海东方卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "上海东方卫视",
+        "东方卫视",
+        "东方卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite江苏.cn",
+      "name": "江苏卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "江苏卫视",
+        "江苏卫视高清",
+        "江苏卫视4K"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite浙江.cn",
       "name": "浙江卫视",
-      "group": "卫视频道",
-      "aliases": ["浙江卫视", "浙江卫视高清", "浙江卫视标清", "Zhejiang Satellite TV"],
+      "group": "省级卫视",
+      "aliases": [
+        "浙江卫视",
+        "浙江卫视高清",
+        "Zhejiang Satellite TV"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite安徽.cn",
+      "name": "安徽卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "安徽卫视",
+        "安徽卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite福建东南.cn",
+      "name": "福建东南卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "福建东南卫视",
+        "东南卫视",
+        "福建东南卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite江西.cn",
+      "name": "江西卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "江西卫视",
+        "江西卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite山东.cn",
+      "name": "山东卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "山东卫视",
+        "山东卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite河南.cn",
+      "name": "河南卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "河南卫视",
+        "河南卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite湖北.cn",
+      "name": "湖北卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "湖北卫视",
+        "湖北卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite湖南.cn",
+      "name": "湖南卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "湖南卫视",
+        "湖南卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite广东.cn",
+      "name": "广东卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "广东卫视",
+        "广东卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite广西.cn",
+      "name": "广西卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "广西卫视",
+        "广西卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite海南.cn",
+      "name": "海南卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "海南卫视",
+        "海南卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite重庆.cn",
+      "name": "重庆卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "重庆卫视",
+        "重庆卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite四川.cn",
+      "name": "四川卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "四川卫视",
+        "四川卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite贵州.cn",
+      "name": "贵州卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "贵州卫视",
+        "贵州卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite云南.cn",
+      "name": "云南卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "云南卫视",
+        "云南卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite西藏.cn",
+      "name": "西藏卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "西藏卫视",
+        "西藏卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite陕西.cn",
+      "name": "陕西卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "陕西卫视",
+        "陕西卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite甘肃.cn",
+      "name": "甘肃卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "甘肃卫视",
+        "甘肃卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite青海.cn",
+      "name": "青海卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "青海卫视",
+        "青海卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite宁夏.cn",
+      "name": "宁夏卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "宁夏卫视",
+        "宁夏卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "Satellite新疆.cn",
+      "name": "新疆卫视",
+      "group": "省级卫视",
+      "aliases": [
+        "新疆卫视",
+        "新疆卫视高清"
+      ],
+      "allowed_hosts": [],
+      "prefer_hd": true
+    },
+    {
+      "id": "ZJPublic.cn",
+      "name": "浙江公共新闻",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江公共新闻",
+        "浙江公共",
+        "浙江新闻"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJInternational.cn",
+      "name": "浙江国际",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江国际",
+        "浙江留学",
+        "浙江留学世界"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJEducationTech.cn",
+      "name": "浙江教科影视",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江教科影视",
+        "浙江教科",
+        "教科影视",
+        "浙江教育",
+        "浙江教科影院"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJEconomy.cn",
+      "name": "浙江经济生活",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江经济生活",
+        "浙江经济",
+        "浙江经视"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJMinsheng.cn",
+      "name": "浙江民生休闲",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江民生休闲",
+        "浙江民生",
+        "浙江休闲台"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJQianjiang.cn",
+      "name": "浙江钱江都市",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江钱江都市",
+        "浙江钱江",
+        "浙江钱江频道",
+        "钱江都市",
+        "钱江"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJChildren.cn",
+      "name": "浙江少儿",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江少儿",
+        "浙江儿童"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJShaoxingFilm.cn",
+      "name": "绍兴影视",
+      "group": "浙江广电",
+      "aliases": [
+        "绍兴影视",
+        "浙江 Ⅰ 绍兴影视",
+        "浙江绍兴影视"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJShaoxingGeneral.cn",
+      "name": "绍兴综合",
+      "group": "浙江广电",
+      "aliases": [
+        "绍兴综合",
+        "浙江 Ⅰ 绍兴综合",
+        "浙江绍兴综合"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJSuichang.cn",
+      "name": "浙江遂昌",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江遂昌"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZJDigital.cn",
+      "name": "浙江数码时代",
+      "group": "浙江广电",
+      "aliases": [
+        "浙江数码时代"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZhujiNews.cn",
+      "name": "诸暨新闻综合",
+      "group": "诸暨本地",
+      "aliases": [
+        "诸暨新闻综合",
+        "诸暨新闻"
+      ],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZhujiFilm.cn",
+      "name": "诸暨影视娱乐",
+      "group": "诸暨本地",
+      "aliases": [
+        "诸暨影视娱乐",
+        "诸暨生活娱乐",
+        "诸暨娱乐"
+      ],
       "allowed_hosts": []
     }
   ]

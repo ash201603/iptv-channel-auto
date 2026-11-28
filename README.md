@@ -1,12 +1,12 @@
 # MyTV 精选直播列表
 
-用 Python 标准库从 CCSH 与 iptv-org 已发布的 M3U 更新结果中筛选频道，生成供 MyTV 订阅的固定 `channels.m3u`。仓库不保存视频、不转码、不代理直播流。
+用 Python 标准库从 CCSH、iptv-org、Collect-IPTV 和 best-fan/iptv-sources 发布的 M3U 中筛选频道，生成供 MyTV 订阅的固定 `channels.m3u`。仓库不保存视频、不转码、不代理直播流。
 
 ## 更新方式
 
 GitHub Actions 按北京时间每天 06:00 和 18:00 更新，也可在仓库的 **Actions → Update playlist → Run workflow** 手动触发。两次时间分别对应 UTC 22:00 和 10:00。GitHub 定时任务可能延迟；手动触发可用于即时更新。
 
-源地址与频道别名分开保存在 `config/sources.json` 和 `config/channels.json`。默认目标按此前偏好设置为 CCTV-1、CCTV-5、CCTV-13、浙江卫视；缺少合格线路的频道会列入状态报告并跳过。每个目标频道最多输出 3 条去重线路。
+源地址与频道别名分开保存在 `config/sources.json` 和 `config/channels.json`。目标清单覆盖央视主频道及可识别扩展频道、31 个省级行政区卫视、公开源中可识别的浙江广电频道和诸暨本地频道。每频道最多输出 3 条去重线路；无候选地址的频道会列在状态报告中，不会伪造地址。
 
 ## 发布与固定订阅地址
 
@@ -16,7 +16,7 @@ GitHub Actions 按北京时间每天 06:00 和 18:00 更新，也可在仓库的
 4. 在 **Actions** 中运行一次 **Update playlist**。只有生成、语法及频道匹配检查通过后，工作流才部署新页面；失败时不部署，线上上一版保持不变。
 5. Pages 地址固定为：
 
-   `https://<GitHub用户名>.github.io/iptv-channel-auto/channels.m3u`
+   `https://ash201603.github.io/iptv-channel-auto/channels.m3u`
 
    更新仓库名时，订阅地址中的路径也要相应修改。
 
@@ -42,10 +42,11 @@ python3 scripts/build_playlist.py
 
 ## 筛选和安全约束
 
-- 仅处理配置中列明的上游 M3U；默认读取 CCSH 的 `live_lite.m3u` 和 iptv-org 中国地区列表。Guovin/iptv-api 不作为运行时输入。
-- 支持按别名规范化匹配、频道排序、最多 3 条不同线路、优先 HTTPS 和可响应的 HLS 清单，并保留可用台标与频道分组。
+- 仅处理配置中列明的上游 M3U；Guovin/iptv-api 不作为运行时输入。
+- 支持按别名规范化匹配、频道排序、每频道最多 3 条不同线路，优先 runner 实测可达、高清标签和 HTTPS，并保留可用台标与频道分组。状态文件区分 runner 可达、runner 未验证及上游未标分辨率的线路。
+- runner 探测失败的公开线路仍可能进入订阅作为后备，因为 runner 网络与电视网络不同；这不代表线路已验证可播放。状态页统计失败原因，但不列出直播 URL。
 - 默认接受公开第三方主机；可在 `config/channels.json` 为特定频道配置 `allowed_hosts` 限定域名。按当前要求，私网与组播地址也可保留，但会标记为未探测且 GitHub runner 不会主动连接它们。异地电视能否访问必须实机确认。
-- 拒绝 URL 用户名/密码、任何查询参数或片段，避免把 token、签名参数等带入公开 M3U。解析到非公网地址的普通域名同样保留为未探测线路。
+- 拒绝 URL 用户名/密码、查询参数或片段，避免把 token、签名参数等带入公开 M3U。仅 Collect-IPTV 中裸 `?zzhed` 标记会在导入时剥除；任何键值参数仍拒绝。解析到非公网地址的普通域名同样保留为未探测线路。
 - 公开上游列表和可访问地址本身不证明直播内容获得转播授权。请只配置你有权使用和分享的来源；生成器不下载或托管节目内容。
 
 ## 配置

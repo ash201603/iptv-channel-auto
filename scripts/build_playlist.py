@@ -28,6 +28,7 @@ QUALITY_SUFFIX = re.compile(r"(?:\s*[\[(（【].*?[\])）】])+$")
 QUALITY_WORDS = re.compile(r"(超高清|高清|标清|超清|1080p|720p|576p|480p|2160p|4k|uhd|fhd|hd|sd)$", re.I)
 HTML_TAG = re.compile(r"<[^>]+>")
 ATTR = re.compile(r'''([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))''')
+RESOLUTION = re.compile(r"(?<!\d)(2160|1440|1080|720|576|540|480|360)\s*[pi]?\b", re.I)
 
 
 def read_json(path: Path) -> dict:
@@ -38,6 +39,7 @@ def normalized_name(value: str) -> str:
     value = html.unescape(value).strip()
     value = QUALITY_SUFFIX.sub("", value)
     value = unicodedata.normalize("NFKC", value).casefold()
+    value = value.replace("+", "plus")
     value = QUALITY_WORDS.sub("", value)
     return "".join(ch for ch in value if ch.isalnum())
 
@@ -72,6 +74,7 @@ def parse_m3u(text: str) -> list[dict]:
                 "logo": attrs.get("tvg-logo", "").strip(),
                 "group": attrs.get("group-title", "").strip(),
                 "id": attrs.get("tvg-id", "").strip(),
+                "reported_ms": parse_reported_ms(attrs.get("response-time", "")),
             }
         elif line.startswith("#"):
             continue
@@ -80,6 +83,28 @@ def parse_m3u(text: str) -> list[dict]:
             entries.append(pending)
             pending = None
     return entries
+
+
+def parse_reported_ms(value: str) -> int | None:
+    """Parse an upstream response-time hint; it is not measured by this runner."""
+    match = re.search(r"\d+", value or "")
+    return int(match.group()) if match else None
+
+
+def resolution_hint(entry: dict) -> int | None:
+    text = f'{entry.get("name", "")} {entry.get("display", "")} {entry.get("url", "")}'
+    match = RESOLUTION.search(text)
+    if match:
+        return int(match.group(1))
+    if re.search(r"(?:CCTV[- ]?)?8k|(?<!\w)uhd(?!\w)", text, re.I):
+        return 4320 if "8k" in text.lower() else 2160
+    if re.search(r"(?:CCTV[- ]?)?4k|(?<!\w)4k(?!\w)", text, re.I):
+        return 2160
+    if re.search(r"标清|\bsd\b", text, re.I):
+        return 576
+    if re.search(r"超高清|高清|\bhd\b", text, re.I):
+        return 720
+    return None
 
 
 def fetch_text(url: str, timeout: int) -> str:
@@ -175,6 +200,17 @@ def inspect_url(raw_url: str, channel: dict) -> tuple[str | None, str | None, bo
     return urllib.parse.urlunsplit((parts.scheme.lower(), netloc, parts.path, "", "")), None, local_or_multicast
 
 
+def strip_safe_query_marker(raw_url: str, markers: list[str]) -> str:
+    """Remove only explicitly configured bare markers, never key/value parameters."""
+    try:
+        parts = urllib.parse.urlsplit(raw_url)
+    except ValueError:
+        return raw_url
+    if parts.query and parts.query in markers:
+        return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path, "", parts.fragment))
+    return raw_url
+
+
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     def __init__(self, allowed_hosts: list[str]):
         super().__init__()
@@ -192,12 +228,12 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def probe_hls(url: str, channel: dict, timeout: int) -> tuple[bool, str, str, int | None]:
+def probe_hls(url: str, channel: dict, timeout: int) -> tuple[bool, str, str, int | None, int | None]:
     parts = urllib.parse.urlsplit(url)
     if parts.scheme.lower() not in {"http", "https"}:
-        return False, "unprobed_protocol", url, None
+        return False, "unprobed_protocol", url, None, None
     if classify_host(parts.hostname or ""):
-        return False, "unprobed_non_public", url, None
+        return False, "unprobed_non_public", url, None, None
     allowed = channel.get("allowed_hosts", [])
     opener = urllib.request.build_opener(SafeRedirect(allowed))
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Range": f"bytes=0-{MAX_PROBE_BYTES - 1}"})
@@ -207,16 +243,17 @@ def probe_hls(url: str, channel: dict, timeout: int) -> tuple[bool, str, str, in
             final_url = response.geturl()
             final_parts = urllib.parse.urlsplit(final_url)
             if not host_is_allowed(final_parts.hostname or "", allowed):
-                return False, "redirect_host_not_allowlisted", url, None
+                return False, "redirect_host_not_allowlisted", url, None, None
             data = response.read(MAX_PROBE_BYTES)
             if b"#EXTM3U" not in data[:512].upper():
-                return False, "not_hls_manifest", url, None
+                return False, "not_hls_manifest", url, None, None
             elapsed_ms = round((time.monotonic() - started) * 1000)
-            return True, "reachable_hls", final_url, elapsed_ms
+            variants = [int(height) for width, height in re.findall(rb"RESOLUTION\s*=\s*(\d+)\s*[xX]\s*(\d+)", data, re.I)]
+            return True, "reachable_hls", final_url, elapsed_ms, max(variants, default=None)
     except urllib.error.HTTPError as exc:
-        return False, f"http_{exc.code}", url, None
+        return False, f"http_{exc.code}", url, None, None
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
-        return False, "probe_failed", url, None
+        return False, "probe_failed", url, None, None
 
 
 def inspect_logo(raw_url: str, channel: dict) -> str:
@@ -307,7 +344,8 @@ def build(output: Path, status_path: Path) -> int:
             channel = match_channel(entry, channel_config, aliases)
             if not channel:
                 continue
-            url, reason, unprobed_local = inspect_url(entry.get("url", ""), channel)
+            raw_url = strip_safe_query_marker(entry.get("url", ""), source.get("strip_query_markers", []))
+            url, reason, unprobed_local = inspect_url(raw_url, channel)
             if reason:
                 failures[reason] += 1
                 continue
@@ -321,6 +359,8 @@ def build(output: Path, status_path: Path) -> int:
                 "secure": url.startswith("https://"),
                 "unprobed": unprobed_local,
                 "probe_ms": None,
+                "reported_ms": entry.get("reported_ms"),
+                "resolution": resolution_hint(entry),
             })
 
     selected = {}
@@ -328,16 +368,27 @@ def build(output: Path, status_path: Path) -> int:
         unique = {}
         for candidate in found[channel["id"]]:
             unique.setdefault(candidate["url"], candidate)
-        candidates = sorted(unique.values(), key=lambda c: (c["unprobed"], not c["secure"], c["source_priority"], c["url"]))
+        candidates = sorted(unique.values(), key=lambda c: (
+            c["unprobed"],
+            c["reported_ms"] if c["reported_ms"] is not None else 10**9,
+            -(c["resolution"] or 0),
+            not c["secure"],
+            c["source_priority"],
+            c["url"],
+        ))
         probed = 0
         for candidate in candidates:
+            if channel.get("prefer_hd") and candidate["resolution"] is not None and candidate["resolution"] < 720:
+                failures["explicit_sd_excluded"] += 1
+                candidate["skip"] = True
+                continue
             if candidate["unprobed"] or probed >= max_probes:
                 continue
             probed += 1
-            reachable, probe_reason, final_url, probe_ms = probe_hls(candidate["url"], channel, probe_timeout)
+            reachable, probe_reason, final_url, probe_ms, manifest_resolution = probe_hls(candidate["url"], channel, probe_timeout)
             if not reachable:
                 failures[probe_reason] += 1
-                candidate["skip"] = True
+                candidate["probe_error"] = probe_reason
                 continue
             final_url, final_reason, final_unprobed = inspect_url(final_url, channel)
             if final_reason:
@@ -349,8 +400,20 @@ def build(output: Path, status_path: Path) -> int:
             candidate["secure"] = final_url.startswith("https://")
             candidate["probe_ms"] = probe_ms
             candidate["unprobed"] = final_unprobed
+            candidate["resolution"] = manifest_resolution or candidate["resolution"]
+            if channel.get("prefer_hd") and candidate["resolution"] is not None and candidate["resolution"] < 720:
+                failures["explicit_sd_excluded"] += 1
+                candidate["skip"] = True
         candidates = [candidate for candidate in candidates if not candidate.get("skip")]
-        candidates.sort(key=lambda c: (not c["reachable"], not c["secure"], c["probe_ms"] if c["probe_ms"] is not None else 10**9, c["source_priority"], c["url"]))
+        candidates.sort(key=lambda c: (
+            not c["reachable"],
+            -(c["resolution"] or 0),
+            not c["secure"],
+            c["probe_ms"] if c["probe_ms"] is not None else 10**9,
+            c["reported_ms"] if c["reported_ms"] is not None else 10**9,
+            c["source_priority"],
+            c["url"],
+        ))
         selected[channel["id"]] = candidates[:limit]
 
     total = sum(len(items) for items in selected.values())
@@ -374,8 +437,14 @@ def build(output: Path, status_path: Path) -> int:
         raise ValueError("output_channel_count_mismatch")
 
     unprobed_count = sum(1 for items in selected.values() for candidate in items if candidate["unprobed"])
-    report = [f"Updated (Asia/Shanghai): {shanghai:%Y-%m-%d %H:%M:%S}", f"Updated (UTC): {now:%Y-%m-%d %H:%M:%S}", f"Unprobed selected lines: {unprobed_count}", "", "Channels:"]
-    report.extend(f"- {channel['name']}: {counts[channel['name']]} line(s)" for channel in channel_config)
+    runner_failed_count = sum(1 for items in selected.values() for candidate in items if candidate.get("probe_error"))
+    report = [f"Updated (Asia/Shanghai): {shanghai:%Y-%m-%d %H:%M:%S}", f"Updated (UTC): {now:%Y-%m-%d %H:%M:%S}", f"Runner-unverified selected lines: {runner_failed_count}", f"Non-public/unprobed selected lines: {unprobed_count}", "", "Channels:"]
+    for channel in channel_config:
+        items = selected[channel["id"]]
+        known_hd = sum(1 for item in items if item["resolution"] is not None and item["resolution"] >= 720)
+        unknown = sum(1 for item in items if item["resolution"] is None)
+        runner_ok = sum(1 for item in items if item["reachable"])
+        report.append(f"- {channel['name']}: {counts[channel['name']]} line(s); runner reachable {runner_ok}, HD tagged {known_hd}, resolution unknown {unknown}")
     if missing:
         report.extend(["", "Missing channels (not published):", *[f"- {name}" for name in missing]])
     report.extend(["", "Sources:", *[f"- {item}" for item in source_summaries], "", "Failures (counts only; URLs omitted):"])
