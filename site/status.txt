@@ -1,0 +1,20 @@
+Updated (Asia/Shanghai): 2026-11-28 17:13:08
+Updated (UTC): 2026-11-28 09:13:08
+Unprobed selected lines: 7
+
+Channels:
+- CCTV-1 综合: 2 line(s)
+- CCTV-5 体育: 3 line(s)
+- CCTV-13 新闻: 2 line(s)
+- 浙江卫视: 3 line(s)
+
+Sources:
+- ccsh-lite: fetched 2462 entries
+- iptv-org-cn: fetched 157 entries
+
+Failures (counts only; URLs omitted):
+- http_502: 6
+- not_hls_manifest: 1
+- not_hls_playlist_url: 4
+- probe_failed: 19
+- query_or_fragment_rejected: 55
