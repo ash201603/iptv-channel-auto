@@ -1,0 +1,56 @@
+# MyTV 精选直播列表
+
+用 Python 标准库从 CCSH 与 iptv-org 已发布的 M3U 更新结果中筛选频道，生成供 MyTV 订阅的固定 `channels.m3u`。仓库不保存视频、不转码、不代理直播流。
+
+## 更新方式
+
+GitHub Actions 按北京时间每天 06:00 和 18:00 更新，也可在仓库的 **Actions → Update playlist → Run workflow** 手动触发。两次时间分别对应 UTC 22:00 和 10:00。GitHub 定时任务可能延迟；手动触发可用于即时更新。
+
+源地址与频道别名分开保存在 `config/sources.json` 和 `config/channels.json`。默认目标按此前偏好设置为 CCTV-1、CCTV-5、CCTV-13、浙江卫视；缺少合格线路的频道会列入状态报告并跳过。每个目标频道最多输出 3 条去重线路。
+
+## 发布与固定订阅地址
+
+1. 将仓库推送到自己的 GitHub 账号，保持仓库公开。
+2. 在 **Settings → Pages → Build and deployment** 中选择 **GitHub Actions**。
+3. 在 **Settings → Actions → General → Workflow permissions** 中允许 Actions 写入 Pages（工作流自身只申请 Pages 部署所需权限）。
+4. 在 **Actions** 中运行一次 **Update playlist**。只有生成、语法及频道匹配检查通过后，工作流才部署新页面；失败时不部署，线上上一版保持不变。
+5. Pages 地址固定为：
+
+   `https://<GitHub用户名>.github.io/iptv-channel-auto/channels.m3u`
+
+   更新仓库名时，订阅地址中的路径也要相应修改。
+
+根目录页面会显示订阅地址、最后更新时间和每频道线路数。`status.txt` 记录各频道线路数量、缺源频道和按类型汇总的失败信息，不记录完整直播 URL。
+
+## 本地生成
+
+需要 Python 3.10 或以上版本，无第三方依赖：
+
+```sh
+python3 scripts/build_playlist.py
+```
+
+成功标志：命令退出码为 0，输出 `site/channels.m3u` 与 `site/status.txt`。发生错误时脚本不覆盖已有 M3U。
+
+## MyTV 导入
+
+1. 在电视上打开 MyTV，进入设置并选择“自定义直播源”。MyTV 的自定义设置页也可在能访问电视的设备浏览器中打开 `http://<电视IP>:10481`。
+2. 粘贴上面的固定 HTTPS `channels.m3u` 地址并保存。
+3. 返回频道列表，刷新或重启 MyTV；看到配置中的频道后逐个播放，并用左右键切换同一频道的备用线路。
+
+成功标志：频道列表可加载、频道能开始播放，且同一频道有多条线路时可切换。GitHub Actions 的连通检查只代表 GitHub runner 当时的网络结果，不代表异地 Sony 电视的网络表现；最终验收必须在电视实际所在网络上完成。
+
+## 筛选和安全约束
+
+- 仅处理配置中列明的上游 M3U；默认读取 CCSH 的 `live_lite.m3u` 和 iptv-org 中国地区列表。Guovin/iptv-api 不作为运行时输入。
+- 支持按别名规范化匹配、频道排序、最多 3 条不同线路、优先 HTTPS 和可响应的 HLS 清单，并保留可用台标与频道分组。
+- 默认接受公开第三方主机；可在 `config/channels.json` 为特定频道配置 `allowed_hosts` 限定域名。按当前要求，私网与组播地址也可保留，但会标记为未探测且 GitHub runner 不会主动连接它们。异地电视能否访问必须实机确认。
+- 拒绝 URL 用户名/密码、任何查询参数或片段，避免把 token、签名参数等带入公开 M3U。解析到非公网地址的普通域名同样保留为未探测线路。
+- 公开上游列表和可访问地址本身不证明直播内容获得转播授权。请只配置你有权使用和分享的来源；生成器不下载或托管节目内容。
+
+## 配置
+
+- 编辑 `config/channels.json` 调整频道顺序、名称、分组、别名及可选域名限制。
+- 编辑 `config/sources.json` 调整上游 M3U 地址、优先级和是否启用。
+- 改动后本地运行生成器，或在 GitHub Actions 手动执行更新。
+
