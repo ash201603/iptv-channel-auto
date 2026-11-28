@@ -1,0 +1,32 @@
+{
+  "channels": [
+    {
+      "id": "CCTV1.cn",
+      "name": "CCTV-1 综合",
+      "group": "央视频道",
+      "aliases": ["CCTV1", "CCTV-1", "CCTV-1 综合", "中央电视台综合频道", "央视一套"],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV5.cn",
+      "name": "CCTV-5 体育",
+      "group": "央视频道",
+      "aliases": ["CCTV5", "CCTV-5", "CCTV-5 体育", "中央电视台体育频道", "央视五套"],
+      "allowed_hosts": []
+    },
+    {
+      "id": "CCTV13.cn",
+      "name": "CCTV-13 新闻",
+      "group": "央视频道",
+      "aliases": ["CCTV13", "CCTV-13", "CCTV-13 新闻", "中央电视台新闻频道", "央视新闻"],
+      "allowed_hosts": []
+    },
+    {
+      "id": "ZhejiangSatelliteTV.cn",
+      "name": "浙江卫视",
+      "group": "卫视频道",
+      "aliases": ["浙江卫视", "浙江卫视高清", "浙江卫视标清", "Zhejiang Satellite TV"],
+      "allowed_hosts": []
+    }
+  ]
+}
