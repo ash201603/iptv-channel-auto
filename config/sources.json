@@ -1,0 +1,22 @@
+{
+  "max_lines_per_channel": 3,
+  "request_timeout_seconds": 15,
+  "probe_timeout_seconds": 4,
+  "max_probes_per_channel": 8,
+  "sources": [
+    {
+      "id": "ccsh-lite",
+      "name": "CCSH/IPTV live_lite.m3u",
+      "url": "https://raw.githubusercontent.com/CCSH/IPTV/main/live_lite.m3u",
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "id": "iptv-org-cn",
+      "name": "iptv-org China playlist",
+      "url": "https://iptv-org.github.io/iptv/countries/cn.m3u",
+      "priority": 20,
+      "enabled": true
+    }
+  ]
+}
