@@ -17,6 +17,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from functools import lru_cache
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -29,6 +30,8 @@ QUALITY_WORDS = re.compile(r"(超高清|高清|标清|超清|1080p|720p|576p|480
 HTML_TAG = re.compile(r"<[^>]+>")
 ATTR = re.compile(r'''([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))''')
 RESOLUTION = re.compile(r"(?<!\d)(2160|1440|1080|720|576|540|480|360)\s*[pi]?\b", re.I)
+NON_LIVE_NAME = re.compile(r"(点播|回放|录播|宣传片|推广|广告|测试画面|测试信号|promo|trailer|\bvod\b)", re.I)
+FIXED_VIDEO_SUFFIXES = (".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv")
 
 
 def read_json(path: Path) -> dict:
@@ -70,6 +73,7 @@ def parse_m3u(text: str) -> list[dict]:
             display = html.unescape(fields[1].strip()) if len(fields) > 1 else ""
             pending = {
                 "name": attrs.get("tvg-name") or display,
+                "tvg_name": attrs.get("tvg-name", "").strip(),
                 "display": display,
                 "logo": attrs.get("tvg-logo", "").strip(),
                 "group": attrs.get("group-title", "").strip(),
@@ -82,6 +86,27 @@ def parse_m3u(text: str) -> list[dict]:
             pending["url"] = line
             entries.append(pending)
             pending = None
+    return entries
+
+
+def parse_txt_playlist(text: str) -> list[dict]:
+    """Parse the minimal `name,url` / `name,#genre#` format used by collect-txt."""
+    entries = []
+    group = ""
+    for raw in text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split(",", 1)
+        if len(fields) != 2:
+            continue
+        name, value = fields[0].strip(), fields[1].strip()
+        if value.casefold() in {"#genre#", "#genre"}:
+            group = name
+            continue
+        if not name or not value:
+            continue
+        entries.append({"name": name, "tvg_name": name, "display": name, "id": "", "url": value, "group": group, "logo": "", "reported_ms": None})
     return entries
 
 
@@ -147,6 +172,7 @@ def stream_host(parts: urllib.parse.SplitResult) -> tuple[str | None, bool]:
     return parts.hostname, False
 
 
+@lru_cache(maxsize=256)
 def resolve_host(host: str) -> str | None:
     """Return a rejection reason if DNS resolves to a non-public address."""
     literal = classify_host(host)
@@ -163,7 +189,7 @@ def resolve_host(host: str) -> str | None:
     return None
 
 
-def inspect_url(raw_url: str, channel: dict) -> tuple[str | None, str | None, bool]:
+def inspect_url(raw_url: str, channel: dict, check_dns: bool = True) -> tuple[str | None, str | None, bool]:
     """Return normalized URL, failure reason, and whether it is non-public/unprobeable."""
     raw_url = html.unescape(raw_url.strip())
     try:
@@ -178,18 +204,20 @@ def inspect_url(raw_url: str, channel: dict) -> tuple[str | None, str | None, bo
         return None, "url_credentials_or_host_missing", False
     if parts.query or parts.fragment:
         return None, "query_or_fragment_rejected", False
-    if parts.scheme.lower() in {"http", "https"} and not parts.path.lower().endswith((".m3u8", ".m3u")):
+    if parts.scheme.lower() in {"http", "https"} and not parts.path.lower().endswith((".m3u8", ".m3u", ".ts")):
         return None, "not_hls_playlist_url", False
     host_reason = classify_host(host)
-    local_or_multicast = host_reason is not None
-    if not local_or_multicast:
-        host_reason = resolve_host(host)
-        if host_reason and host_reason not in {"private_or_reserved", "multicast"}:
-            return None, host_reason, False
-        local_or_multicast = host_reason is not None
+    if host_reason:
+        return None, "non_public_host_rejected", False
     allowed = channel.get("allowed_hosts", [])
     if not host_is_allowed(host, allowed):
-        return None, "host_not_allowlisted", local_or_multicast
+        return None, "host_not_allowlisted", False
+    # Runner DNS failures can be regional or transient. Keep the syntactically
+    # safe candidate as unverified; a resolved private address is still rejected.
+    host_reason = resolve_host(host) if check_dns else None
+    dns_unverified = host_reason in {"dns_failed", "dns_check_unavailable"}
+    if host_reason and not dns_unverified:
+        return None, host_reason, False
     netloc = host.lower()
     if ":" in netloc and not netloc.startswith("["):
         netloc = f"[{netloc}]"
@@ -197,7 +225,7 @@ def inspect_url(raw_url: str, channel: dict) -> tuple[str | None, str | None, bo
         netloc += f":{port}"
     if multicast_marker:
         netloc = "@" + netloc
-    return urllib.parse.urlunsplit((parts.scheme.lower(), netloc, parts.path, "", "")), None, local_or_multicast
+    return urllib.parse.urlunsplit((parts.scheme.lower(), netloc, parts.path, "", "")), None, dns_unverified
 
 
 def strip_safe_query_marker(raw_url: str, markers: list[str]) -> str:
@@ -273,12 +301,40 @@ def inspect_logo(raw_url: str, channel: dict) -> str:
         return ""
 
 
-def match_channel(entry: dict, channels: list[dict], aliases: dict[str, dict]) -> dict | None:
-    for key in (entry.get("name", ""), entry.get("display", "")):
-        target = aliases.get(normalized_name(key))
-        if target:
-            return target
-    return None
+def match_channel(entry: dict, channels_by_id: dict[str, dict], aliases: dict[str, set[str]]) -> tuple[dict | None, str]:
+    name_ids = set()
+    for key in (entry.get("tvg_name", ""), entry.get("display", ""), entry.get("name", "")):
+        matches = aliases.get(normalized_name(key), set())
+        if len(matches) > 1:
+            return None, "ambiguous_channel_name"
+        name_ids.update(matches)
+    if len(name_ids) != 1:
+        return None, "channel_name_conflict" if name_ids else "channel_name_unmatched"
+    channel_id = next(iter(name_ids))
+    id_matches = aliases.get(normalized_name(entry.get("id", "")), set()) if entry.get("id") else set()
+    if len(id_matches) > 1:
+        return None, "ambiguous_tvg_id"
+    if id_matches and channel_id not in id_matches:
+        return None, "channel_id_name_conflict"
+    return channels_by_id[channel_id], "tvg_id_and_name" if id_matches else "name_only"
+
+
+def endpoint_key(url: str) -> tuple[str, str, str]:
+    parts = urllib.parse.urlsplit(url)
+    return (parts.hostname.lower() if parts.hostname else "", str(parts.port or ""), parts.path.rstrip("/"))
+
+
+def is_obviously_non_live(entry: dict) -> bool:
+    url = entry.get("url", "")
+    path = urllib.parse.urlsplit(url).path.lower()
+    return path.endswith(FIXED_VIDEO_SUFFIXES) or bool(NON_LIVE_NAME.search(f'{entry.get("name", "")} {entry.get("display", "")}'))
+
+
+def validate_coverage(covered: int, previous: int, minimum: int, ratio: float) -> None:
+    if covered < minimum:
+        raise ValueError(f"coverage_below_minimum:{covered}<{minimum}")
+    if previous and covered < int(previous * ratio + 0.999999):
+        raise ValueError(f"coverage_drop_guard:{covered}<{previous}*{ratio}")
 
 
 def make_extinf(channel: dict, logo: str) -> str:
@@ -316,40 +372,77 @@ def atomic_write(path: Path, content: str) -> None:
 
 
 def build(output: Path, status_path: Path) -> int:
+    resolve_host.cache_clear()
     channel_config = read_json(ROOT / "config/channels.json")["channels"]
     source_config = read_json(ROOT / "config/sources.json")
     limit = min(3, max(1, int(source_config.get("max_lines_per_channel", 3))))
     timeout = int(source_config.get("request_timeout_seconds", 15))
     probe_timeout = int(source_config.get("probe_timeout_seconds", 6))
-    max_probes = max(1, int(source_config.get("max_probes_per_channel", 12)))
-    aliases = {}
+    max_probes = max(0, int(source_config.get("max_probes_total", 12)))
+    aliases: dict[str, set[str]] = defaultdict(set)
+    channels_by_id = {channel["id"]: channel for channel in channel_config}
     for channel in channel_config:
-        for name in [channel["name"], *channel.get("aliases", [])]:
-            aliases[normalized_name(name)] = channel
+        for name in [channel["id"], channel["name"], *channel.get("aliases", [])]:
+            aliases[normalized_name(name)].add(channel["id"])
 
     failures = Counter()
     found = defaultdict(list)
+    baseline_covered = set()
     source_summaries = []
+    # The checked-in playlist is the last known published baseline. Keep its
+    # lines ahead of newly collected candidates so unverified feeds cannot
+    # replace lines that have already been working for the user.
+    baseline_path = ROOT / "site/channels.m3u"
+    if baseline_path.is_file():
+        for entry in parse_m3u(baseline_path.read_text(encoding="utf-8")):
+            channel, _ = match_channel(entry, channels_by_id, aliases)
+            if not channel:
+                continue
+            raw_url = entry.get("url", "")
+            _, reason, unprobed = inspect_url(raw_url, channel, check_dns=False)
+            if reason:
+                failures[f"baseline_{reason}"] += 1
+                continue
+            found[channel["id"]].append({
+                "channel": channel, "url": raw_url, "logo": entry.get("logo", ""),
+                "source_priority": -1000, "reachable": False, "secure": raw_url.startswith("https://"),
+                "unprobed": unprobed, "probe_ms": None, "reported_ms": None,
+                "resolution": resolution_hint(entry), "baseline": True,
+                "output_eligible": True, "sources": ["published-baseline"],
+            })
+            baseline_covered.add(channel["id"])
     sources = sorted((s for s in source_config["sources"] if s.get("enabled", True)), key=lambda s: int(s.get("priority", 100)))
     for source in sources:
         try:
-            entries = parse_m3u(fetch_text(source["url"], timeout))
-            source_summaries.append(f'{source["id"]}: fetched {len(entries)} entries')
+            text = fetch_text(source["url"], timeout)
+            entries = parse_txt_playlist(text) if source.get("format", "m3u").lower() == "txt" else parse_m3u(text)
+            source_counts = {"id": source.get("id", "unknown"), "fetched": len(entries), "matched": 0, "candidate": 0, "output_eligible": 0}
+            source_summaries.append(source_counts)
         except (OSError, ValueError, urllib.error.URLError, KeyError) as exc:
             reason = str(exc).split(":", 1)[0].replace("\n", " ")[:80] or "fetch_failed"
             failures[f"source_{reason}"] += 1
-            source_summaries.append(f'{source["id"]}: failed ({reason})')
+            source_summaries.append({"id": source.get("id", "unknown"), "failed": reason})
             continue
         for entry in entries:
-            channel = match_channel(entry, channel_config, aliases)
+            channel, match_reason = match_channel(entry, channels_by_id, aliases)
             if not channel:
+                if match_reason == "channel_id_name_conflict":
+                    failures[match_reason] += 1
+                continue
+            source_counts["matched"] += 1
+            if is_obviously_non_live(entry):
+                failures["obvious_non_live_excluded"] += 1
                 continue
             raw_url = strip_safe_query_marker(entry.get("url", ""), source.get("strip_query_markers", []))
-            url, reason, unprobed_local = inspect_url(raw_url, channel)
+            eligible = bool(source.get("output_eligible", True))
+            url, reason, unprobed_local = inspect_url(raw_url, channel, check_dns=eligible)
             if reason:
                 failures[reason] += 1
                 continue
-            logo = inspect_logo(entry.get("logo", ""), channel) if entry.get("logo") else ""
+            source_counts["candidate"] += 1
+            if eligible:
+                source_counts["output_eligible"] += 1
+            logo = inspect_logo(entry.get("logo", ""), channel) if eligible and entry.get("logo") else ""
             found[channel["id"]].append({
                 "channel": channel,
                 "url": url,
@@ -361,14 +454,35 @@ def build(output: Path, status_path: Path) -> int:
                 "probe_ms": None,
                 "reported_ms": entry.get("reported_ms"),
                 "resolution": resolution_hint(entry),
+                "baseline": False,
+                "output_eligible": eligible,
+                "sources": [source.get("id", "unknown")],
             })
 
     selected = {}
+    remaining_probes = max_probes
     for channel in channel_config:
+        # Keep even legacy baseline rows that share the same endpoint. They
+        # were already present in the published list; only deduplicate new
+        # candidates against them and against each other.
+        baseline_candidates = [candidate for candidate in found[channel["id"]] if candidate.get("baseline")]
+        baseline_keys = {endpoint_key(candidate["url"]) for candidate in baseline_candidates}
         unique = {}
         for candidate in found[channel["id"]]:
-            unique.setdefault(candidate["url"], candidate)
-        candidates = sorted(unique.values(), key=lambda c: (
+            if candidate.get("baseline"):
+                continue
+            key = endpoint_key(candidate["url"])
+            if key in baseline_keys:
+                continue
+            if key not in unique:
+                unique[key] = candidate
+            else:
+                existing = unique[key]
+                existing["sources"] = sorted(set(existing["sources"] + candidate["sources"]))
+        candidates = baseline_candidates + [c for c in unique.values() if c["output_eligible"]]
+        candidates.sort(key=lambda c: (
+            not c["baseline"],
+            not c["reachable"],
             c["unprobed"],
             c["reported_ms"] if c["reported_ms"] is not None else 10**9,
             -(c["resolution"] or 0),
@@ -376,17 +490,28 @@ def build(output: Path, status_path: Path) -> int:
             c["source_priority"],
             c["url"],
         ))
-        probed = 0
+        baseline_count = sum(1 for candidate in candidates if candidate["baseline"])
         for candidate in candidates:
             if channel.get("prefer_hd") and candidate["resolution"] is not None and candidate["resolution"] < 720:
                 failures["explicit_sd_excluded"] += 1
                 candidate["skip"] = True
                 continue
-            if candidate["unprobed"] or probed >= max_probes:
+            if candidate["baseline"] or candidate["unprobed"] or remaining_probes <= 0:
                 continue
-            probed += 1
+            if baseline_count >= limit:
+                break
+            # Only probe a candidate that could fill an open slot. Baseline
+            # routes are never replaced because a runner probe failed.
+            eligible_count = sum(1 for item in candidates if not item.get("skip"))
+            if eligible_count <= baseline_count:
+                break
+            remaining_probes -= 1
             reachable, probe_reason, final_url, probe_ms, manifest_resolution = probe_hls(candidate["url"], channel, probe_timeout)
             if not reachable:
+                if probe_reason in {"http_404", "http_410"}:
+                    failures[f"explicit_invalid_{probe_reason}"] += 1
+                    candidate["skip"] = True
+                    continue
                 failures[probe_reason] += 1
                 candidate["probe_error"] = probe_reason
                 continue
@@ -406,10 +531,10 @@ def build(output: Path, status_path: Path) -> int:
                 candidate["skip"] = True
         candidates = [candidate for candidate in candidates if not candidate.get("skip")]
         candidates.sort(key=lambda c: (
+            not c["baseline"],
             not c["reachable"],
             -(c["resolution"] or 0),
             not c["secure"],
-            c["probe_ms"] if c["probe_ms"] is not None else 10**9,
             c["reported_ms"] if c["reported_ms"] is not None else 10**9,
             c["source_priority"],
             c["url"],
@@ -420,6 +545,13 @@ def build(output: Path, status_path: Path) -> int:
     missing = [channel["name"] for channel in channel_config if not selected[channel["id"]]]
     if total == 0:
         raise ValueError("no_target_channel_has_a_usable_line")
+    covered = sum(bool(items) for items in selected.values())
+    previous_covered = len(baseline_covered)
+    validate_coverage(covered, previous_covered, int(source_config.get("minimum_covered_channels", 55)), float(source_config.get("minimum_coverage_ratio", 0.9)))
+    required = set(source_config.get("required_channel_ids", []))
+    missing_required = sorted(channel_id for channel_id in required if not selected.get(channel_id))
+    if missing_required:
+        raise ValueError("required_channels_missing:" + ",".join(missing_required))
 
     now = dt.datetime.now(dt.timezone.utc)
     shanghai = now.astimezone(dt.timezone(dt.timedelta(hours=8)))
@@ -437,17 +569,25 @@ def build(output: Path, status_path: Path) -> int:
         raise ValueError("output_channel_count_mismatch")
 
     unprobed_count = sum(1 for items in selected.values() for candidate in items if candidate["unprobed"])
-    runner_failed_count = sum(1 for items in selected.values() for candidate in items if candidate.get("probe_error"))
-    report = [f"Updated (Asia/Shanghai): {shanghai:%Y-%m-%d %H:%M:%S}", f"Updated (UTC): {now:%Y-%m-%d %H:%M:%S}", f"Runner-unverified selected lines: {runner_failed_count}", f"Non-public/unprobed selected lines: {unprobed_count}", "", "Channels:"]
+    runner_reachable_count = sum(1 for items in selected.values() for candidate in items if candidate["reachable"])
+    runner_unverified_count = total - runner_reachable_count
+    report = [f"Updated (Asia/Shanghai): {shanghai:%Y-%m-%d %H:%M:%S}", f"Updated (UTC): {now:%Y-%m-%d %H:%M:%S}", f"Coverage: {covered}/{len(channel_config)} channels; {total} lines", f"Manifest reachable from runner: {runner_reachable_count}", f"Selected lines not verified by runner: {runner_unverified_count}", f"DNS-unverified selected lines: {unprobed_count}", "", "Channels:"]
     for channel in channel_config:
         items = selected[channel["id"]]
         known_hd = sum(1 for item in items if item["resolution"] is not None and item["resolution"] >= 720)
         unknown = sum(1 for item in items if item["resolution"] is None)
         runner_ok = sum(1 for item in items if item["reachable"])
-        report.append(f"- {channel['name']}: {counts[channel['name']]} line(s); runner reachable {runner_ok}, HD tagged {known_hd}, resolution unknown {unknown}")
+        report.append(f"- {channel['name']}: {counts[channel['name']]} line(s); manifest reachable from runner {runner_ok}, HD tagged {known_hd}, resolution unknown {unknown}")
     if missing:
         report.extend(["", "Missing channels (not published):", *[f"- {name}" for name in missing]])
-    report.extend(["", "Sources:", *[f"- {item}" for item in source_summaries], "", "Failures (counts only; URLs omitted):"])
+    report.extend(["", "Sources:"])
+    for item in source_summaries:
+        if item.get("failed"):
+            report.append(f"- {item['id']}: failed ({item['failed']})")
+        else:
+            eligibility = "eligible" if item.get("output_eligible", 0) else "candidate-only/no eligible routes"
+            report.append(f"- {item['id']}: fetched {item['fetched']}; matched {item['matched']}; candidates {item['candidate']}; output-eligible {item['output_eligible']} ({eligibility})")
+    report.extend(["", "Failures (counts only; URLs omitted):"])
     report.extend([f"- {name}: {count}" for name, count in sorted(failures.items())] or ["- none"])
     report_text = "\n".join(report) + "\n"
     atomic_write(output, playlist)
