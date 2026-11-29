@@ -2,7 +2,10 @@
   "max_lines_per_channel": 3,
   "request_timeout_seconds": 15,
   "probe_timeout_seconds": 4,
-  "max_probes_per_channel": 3,
+  "max_probes_total": 12,
+  "minimum_covered_channels": 55,
+  "minimum_coverage_ratio": 0.9,
+  "required_channel_ids": ["CCTV1.cn", "CCTV5Plus.cn", "Satellite浙江.cn"],
   "sources": [
     {
       "id": "ccsh-lite",
@@ -46,6 +49,46 @@
       "url": "https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_province_status.m3u8",
       "priority": 31,
       "enabled": true
+    },
+    {
+      "id": "vbskycn",
+      "name": "vbskycn/iptv candidate playlist",
+      "url": "https://raw.githubusercontent.com/vbskycn/iptv/master/tv/iptv4.m3u",
+      "format": "m3u",
+      "priority": 40,
+      "enabled": true,
+      "output_eligible": false,
+      "usage_note": "Repository is GPL-3.0; README describes non-commercial research. Playlist redistribution permission is not established; collect as candidate only."
+    },
+    {
+      "id": "maitel2020",
+      "name": "maitel2020/iptv-self-use candidate playlist",
+      "url": "https://raw.githubusercontent.com/maitel2020/iptv-self-use/main/iptv.m3u",
+      "format": "m3u",
+      "priority": 41,
+      "enabled": true,
+      "output_eligible": false,
+      "usage_note": "No repository license found; collect as candidate only pending redistribution permission."
+    },
+    {
+      "id": "free-tv-china",
+      "name": "Free-TV/IPTV China candidate playlist",
+      "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_china.m3u8",
+      "format": "m3u",
+      "priority": 42,
+      "enabled": true,
+      "output_eligible": false,
+      "usage_note": "No repository license found; README excludes paid-subscription-only channels. Candidate only pending redistribution permission."
+    },
+    {
+      "id": "kimwang-collect-txt",
+      "name": "kimwang1978/collect-txt candidate list",
+      "url": "https://raw.githubusercontent.com/kimwang1978/collect-txt/main/bbxx365_lite.txt",
+      "format": "txt",
+      "priority": 43,
+      "enabled": true,
+      "output_eligible": false,
+      "usage_note": "No repository license found; README describes personal learning and technical exchange. Candidate only pending redistribution permission."
     }
   ]
 }
