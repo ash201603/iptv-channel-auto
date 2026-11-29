@@ -158,6 +158,18 @@ class PlaylistTests(unittest.TestCase):
         self.assertTrue(eligibility["xisohi-zhejiang-mobile"])
         self.assertFalse(eligibility["imdazui-zhejiang-mobile"])
 
+    def test_zhejiang_mobile_sources_are_scoped_to_target_channels(self):
+        source = {
+            "output_eligible": True,
+            "output_eligible_channel_ids": ["ZJEconomy.cn"],
+            "probe_eligible": True,
+            "probe_eligible_channel_ids": ["ZJEconomy.cn"],
+        }
+        self.assertTrue(playlist.source_flag_for_channel(source, "output_eligible", "ZJEconomy.cn"))
+        self.assertFalse(playlist.source_flag_for_channel(source, "output_eligible", "CCTV1.cn"))
+        self.assertTrue(playlist.source_flag_for_channel(source, "probe_eligible", "ZJEconomy.cn"))
+        self.assertFalse(playlist.source_flag_for_channel(source, "probe_eligible", "CCTV1.cn"))
+
 
 if __name__ == "__main__":
     unittest.main()
