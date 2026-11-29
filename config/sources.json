@@ -3,6 +3,7 @@
   "request_timeout_seconds": 15,
   "probe_timeout_seconds": 4,
   "max_probes_total": 12,
+  "max_probes_per_channel": 2,
   "minimum_covered_channels": 55,
   "minimum_coverage_ratio": 0.9,
   "required_channel_ids": ["CCTV1.cn", "CCTV5Plus.cn", "Satellite浙江.cn"],
@@ -12,6 +13,8 @@
       "name": "CCSH/IPTV live_lite.m3u",
       "url": "https://raw.githubusercontent.com/CCSH/IPTV/main/live_lite.m3u",
       "priority": 10,
+      "output_eligible": true,
+      "usage_note": "MIT; repository README limits use to non-commercial technical research and exchange.",
       "enabled": true
     },
     {
@@ -19,6 +22,8 @@
       "name": "iptv-org China playlist",
       "url": "https://iptv-org.github.io/iptv/countries/cn.m3u",
       "priority": 20,
+      "output_eligible": true,
+      "usage_note": "Unlicense/CC0 repository license.",
       "enabled": true
     },
     {
@@ -26,6 +31,8 @@
       "name": "iptv-org China streams",
       "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/cn.m3u",
       "priority": 21,
+      "output_eligible": true,
+      "usage_note": "Unlicense/CC0 repository license.",
       "enabled": true
     },
     {
@@ -34,6 +41,8 @@
       "url": "https://raw.githubusercontent.com/zilong7728/Collect-IPTV/main/best_sorted.m3u8",
       "priority": 25,
       "strip_query_markers": ["zzhed"],
+      "output_eligible": true,
+      "usage_note": "Apache-2.0; repository README describes personal learning/testing use.",
       "enabled": true
     },
     {
@@ -41,6 +50,8 @@
       "name": "best-fan CCTV status playlist",
       "url": "https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_cctv_status.m3u8",
       "priority": 30,
+      "output_eligible": true,
+      "usage_note": "README states MIT and limits use to learning/research; repository has no recognized LICENSE file.",
       "enabled": true
     },
     {
@@ -48,6 +59,8 @@
       "name": "best-fan provincial satellite status playlist",
       "url": "https://raw.githubusercontent.com/best-fan/iptv-sources/main/cn_province_status.m3u8",
       "priority": 31,
+      "output_eligible": true,
+      "usage_note": "README states MIT and limits use to learning/research; repository has no recognized LICENSE file.",
       "enabled": true
     },
     {
@@ -57,8 +70,8 @@
       "format": "m3u",
       "priority": 40,
       "enabled": true,
-      "output_eligible": false,
-      "usage_note": "Repository is GPL-3.0; README describes non-commercial research. Playlist redistribution permission is not established; collect as candidate only."
+      "output_eligible": true,
+      "usage_note": "GPL-3.0; README limits use to non-commercial technical research and exchange."
     },
     {
       "id": "maitel2020",

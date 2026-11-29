@@ -324,10 +324,47 @@ def endpoint_key(url: str) -> tuple[str, str, str]:
     return (parts.hostname.lower() if parts.hostname else "", str(parts.port or ""), parts.path.rstrip("/"))
 
 
+def candidate_selection_key(candidate: dict) -> tuple:
+    """Rank current evidence first and use baseline history only as a tie-break."""
+    return (
+        not candidate.get("reachable", False),
+        -(candidate.get("resolution") or 0),
+        not candidate.get("baseline", False),
+        not candidate.get("secure", False),
+        int(candidate.get("source_priority", 100)),
+        candidate.get("url", ""),
+    )
+
+
+def select_candidate_lines(candidates: list[dict], limit: int) -> list[dict]:
+    """Prefer distinct hosts, then fill remaining slots by the same simple rank."""
+    ordered = sorted(candidates, key=candidate_selection_key)
+    selected = []
+    seen_hosts = set()
+    for candidate in ordered:
+        host = urllib.parse.urlsplit(candidate["url"]).hostname or ""
+        if host and host not in seen_hosts:
+            selected.append(candidate)
+            seen_hosts.add(host)
+        if len(selected) >= limit:
+            return selected
+    for candidate in ordered:
+        if candidate not in selected:
+            selected.append(candidate)
+        if len(selected) >= limit:
+            break
+    return selected
+
+
 def is_obviously_non_live(entry: dict) -> bool:
     url = entry.get("url", "")
     path = urllib.parse.urlsplit(url).path.lower()
     return path.endswith(FIXED_VIDEO_SUFFIXES) or bool(NON_LIVE_NAME.search(f'{entry.get("name", "")} {entry.get("display", "")}'))
+
+
+def is_explicitly_invalid_probe(reason: str) -> bool:
+    # A runner-side 404 can be region-specific; 410 is an explicit removal.
+    return reason == "http_410"
 
 
 def validate_coverage(covered: int, previous: int, minimum: int, ratio: float) -> None:
@@ -389,14 +426,13 @@ def build(output: Path, status_path: Path) -> int:
     found = defaultdict(list)
     baseline_covered = set()
     source_summaries = []
-    # The checked-in playlist is the last known published baseline. Keep its
-    # lines ahead of newly collected candidates so unverified feeds cannot
-    # replace lines that have already been working for the user.
+    # The checked-in playlist is a fallback candidate with a modest tie-break,
+    # not a reserved set of slots. Current source evidence can outrank it.
     baseline_path = ROOT / "site/channels.m3u"
     if baseline_path.is_file():
         for entry in parse_m3u(baseline_path.read_text(encoding="utf-8")):
             channel, _ = match_channel(entry, channels_by_id, aliases)
-            if not channel:
+            if not channel or is_obviously_non_live(entry):
                 continue
             raw_url = entry.get("url", "")
             _, reason, unprobed = inspect_url(raw_url, channel, check_dns=False)
@@ -405,7 +441,7 @@ def build(output: Path, status_path: Path) -> int:
                 continue
             found[channel["id"]].append({
                 "channel": channel, "url": raw_url, "logo": entry.get("logo", ""),
-                "source_priority": -1000, "reachable": False, "secure": raw_url.startswith("https://"),
+                "source_priority": 100, "reachable": False, "secure": raw_url.startswith("https://"),
                 "unprobed": unprobed, "probe_ms": None, "reported_ms": None,
                 "resolution": resolution_hint(entry), "baseline": True,
                 "output_eligible": True, "sources": ["published-baseline"],
@@ -416,7 +452,7 @@ def build(output: Path, status_path: Path) -> int:
         try:
             text = fetch_text(source["url"], timeout)
             entries = parse_txt_playlist(text) if source.get("format", "m3u").lower() == "txt" else parse_m3u(text)
-            source_counts = {"id": source.get("id", "unknown"), "fetched": len(entries), "matched": 0, "candidate": 0, "output_eligible": 0}
+            source_counts = {"id": source.get("id", "unknown"), "fetched": len(entries), "matched": 0, "candidate": 0, "output_eligible": 0, "usage_note": source.get("usage_note", "")}
             source_summaries.append(source_counts)
         except (OSError, ValueError, urllib.error.URLError, KeyError) as exc:
             reason = str(exc).split(":", 1)[0].replace("\n", " ")[:80] or "fetch_failed"
@@ -434,7 +470,7 @@ def build(output: Path, status_path: Path) -> int:
                 failures["obvious_non_live_excluded"] += 1
                 continue
             raw_url = strip_safe_query_marker(entry.get("url", ""), source.get("strip_query_markers", []))
-            eligible = bool(source.get("output_eligible", True))
+            eligible = bool(source.get("output_eligible", False))
             url, reason, unprobed_local = inspect_url(raw_url, channel, check_dns=eligible)
             if reason:
                 failures[reason] += 1
@@ -461,54 +497,41 @@ def build(output: Path, status_path: Path) -> int:
 
     selected = {}
     remaining_probes = max_probes
+    max_probes_per_channel = max(0, int(source_config.get("max_probes_per_channel", 2)))
     for channel in channel_config:
-        # Keep even legacy baseline rows that share the same endpoint. They
-        # were already present in the published list; only deduplicate new
-        # candidates against them and against each other.
-        baseline_candidates = [candidate for candidate in found[channel["id"]] if candidate.get("baseline")]
-        baseline_keys = {endpoint_key(candidate["url"]) for candidate in baseline_candidates}
+        # Merge exact/HTTP-HTTPS endpoint duplicates across all sources. Keep
+        # a baseline copy as the URL representation when it is the same line.
         unique = {}
         for candidate in found[channel["id"]]:
-            if candidate.get("baseline"):
-                continue
             key = endpoint_key(candidate["url"])
-            if key in baseline_keys:
-                continue
             if key not in unique:
                 unique[key] = candidate
             else:
                 existing = unique[key]
                 existing["sources"] = sorted(set(existing["sources"] + candidate["sources"]))
-        candidates = baseline_candidates + [c for c in unique.values() if c["output_eligible"]]
-        candidates.sort(key=lambda c: (
-            not c["baseline"],
-            not c["reachable"],
-            c["unprobed"],
-            c["reported_ms"] if c["reported_ms"] is not None else 10**9,
-            -(c["resolution"] or 0),
-            not c["secure"],
-            c["source_priority"],
-            c["url"],
-        ))
-        baseline_count = sum(1 for candidate in candidates if candidate["baseline"])
+                existing["resolution"] = max(existing.get("resolution") or 0, candidate.get("resolution") or 0) or None
+                existing["source_priority"] = min(existing["source_priority"], candidate["source_priority"])
+                existing["output_eligible"] = existing["output_eligible"] or candidate["output_eligible"]
+                if candidate.get("baseline") and not existing.get("baseline"):
+                    candidate["sources"] = existing["sources"]
+                    candidate["resolution"] = existing["resolution"]
+                    candidate["source_priority"] = existing["source_priority"]
+                    unique[key] = candidate
+        candidates = [candidate for candidate in unique.values() if candidate["output_eligible"]]
+        candidates.sort(key=candidate_selection_key)
+        channel_probes = 0
         for candidate in candidates:
             if channel.get("prefer_hd") and candidate["resolution"] is not None and candidate["resolution"] < 720:
                 failures["explicit_sd_excluded"] += 1
                 candidate["skip"] = True
                 continue
-            if candidate["baseline"] or candidate["unprobed"] or remaining_probes <= 0:
+            if candidate["unprobed"] or remaining_probes <= 0 or channel_probes >= max_probes_per_channel:
                 continue
-            if baseline_count >= limit:
-                break
-            # Only probe a candidate that could fill an open slot. Baseline
-            # routes are never replaced because a runner probe failed.
-            eligible_count = sum(1 for item in candidates if not item.get("skip"))
-            if eligible_count <= baseline_count:
-                break
             remaining_probes -= 1
+            channel_probes += 1
             reachable, probe_reason, final_url, probe_ms, manifest_resolution = probe_hls(candidate["url"], channel, probe_timeout)
             if not reachable:
-                if probe_reason in {"http_404", "http_410"}:
+                if is_explicitly_invalid_probe(probe_reason):
                     failures[f"explicit_invalid_{probe_reason}"] += 1
                     candidate["skip"] = True
                     continue
@@ -530,16 +553,7 @@ def build(output: Path, status_path: Path) -> int:
                 failures["explicit_sd_excluded"] += 1
                 candidate["skip"] = True
         candidates = [candidate for candidate in candidates if not candidate.get("skip")]
-        candidates.sort(key=lambda c: (
-            not c["baseline"],
-            not c["reachable"],
-            -(c["resolution"] or 0),
-            not c["secure"],
-            c["reported_ms"] if c["reported_ms"] is not None else 10**9,
-            c["source_priority"],
-            c["url"],
-        ))
-        selected[channel["id"]] = candidates[:limit]
+        selected[channel["id"]] = select_candidate_lines(candidates, limit)
 
     total = sum(len(items) for items in selected.values())
     missing = [channel["name"] for channel in channel_config if not selected[channel["id"]]]
@@ -587,6 +601,8 @@ def build(output: Path, status_path: Path) -> int:
         else:
             eligibility = "eligible" if item.get("output_eligible", 0) else "candidate-only/no eligible routes"
             report.append(f"- {item['id']}: fetched {item['fetched']}; matched {item['matched']}; candidates {item['candidate']}; output-eligible {item['output_eligible']} ({eligibility})")
+            if item.get("usage_note"):
+                report.append(f"  use: {item['usage_note']}")
     report.extend(["", "Failures (counts only; URLs omitted):"])
     report.extend([f"- {name}: {count}" for name, count in sorted(failures.items())] or ["- none"])
     report_text = "\n".join(report) + "\n"
