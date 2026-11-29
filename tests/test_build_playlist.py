@@ -95,23 +95,73 @@ class PlaylistTests(unittest.TestCase):
         selected = playlist.select_candidate_lines(candidates + [new_line], 3)
         self.assertIn(new_line, selected)
 
-    def test_unverified_zhejiang_mobile_candidate_can_compete_with_baseline(self):
+    def test_pinned_channel_candidate_outranks_reachable_baseline(self):
         candidates = [
             {"url": f"https://old{i}.example/live.m3u8", "channel": {"id": "ZJEconomy.cn"}, "sources": ["published-baseline"], "baseline": True, "reachable": False, "resolution": 1080, "secure": True, "source_priority": 100}
             for i in range(3)
         ]
-        mobile = {
-            "url": "http://hwltc.example/live.m3u8?fmt=ts2hls",
-            "channel": {"id": "ZJEconomy.cn"}, "sources": ["xisohi-zhejiang-mobile"],
+        preferred = {
+            "url": "http://hwltc.example/live.m3u8?fmt=ts2hls", "pinned": True,
+            "channel": {"id": "ZJEconomy.cn"}, "sources": ["channel-config-fixed"],
             "baseline": False, "reachable": False, "resolution": None, "secure": False,
-            "source_priority": 44,
+            "source_priority": 0,
         }
-        self.assertIn(mobile, playlist.select_candidate_lines(candidates + [mobile], 3))
+        selected = playlist.select_candidate_lines(candidates + [preferred], 3)
+        self.assertEqual(selected[0], preferred)
 
-    def test_zhejiang_mobile_priority_does_not_change_cctv_order(self):
-        baseline = {"url": "https://old.example/live.m3u8", "channel": {"id": "CCTV1.cn"}, "sources": ["published-baseline"], "baseline": True, "reachable": False, "resolution": 1080, "secure": True, "source_priority": 100}
-        mobile = {"url": "http://hwltc.example/live.m3u8?fmt=ts2hls", "channel": {"id": "CCTV1.cn"}, "sources": ["xisohi-zhejiang-mobile"], "baseline": False, "reachable": False, "resolution": None, "secure": False, "source_priority": 44}
-        self.assertLess(playlist.candidate_selection_key(baseline), playlist.candidate_selection_key(mobile))
+    def test_channel_url_exclusion_is_specific_to_endpoint(self):
+        channel = {"excluded_urls": ["https://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8"]}
+        self.assertTrue(playlist.channel_url_is_excluded(channel, "http://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8"))
+        self.assertFalse(playlist.channel_url_is_excluded(channel, "https://ali-m-l.cztv.com/channels/lantian/channel004/1080p.m3u8"))
+
+    def test_build_pins_fixed_url_and_blocks_old_route_from_baseline_and_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "config").mkdir()
+            (root / "site").mkdir()
+            fixed = "http://hwltc.example/live.m3u8?fmt=ts2hls"
+            old = "https://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8"
+            other = "https://ali-m-l.cztv.com/channels/lantian/channel003/720p.m3u8"
+            channels = [{
+                "id": "ZJEconomy.cn", "name": "浙江经济生活", "group": "浙江广电",
+                "aliases": ["浙江经济生活"], "allowed_hosts": [],
+                "preferred_urls": [fixed], "excluded_urls": [old],
+            }]
+            sources = {
+                "max_lines_per_channel": 3, "request_timeout_seconds": 1,
+                "probe_timeout_seconds": 1, "max_probes_total": 2,
+                "max_probes_per_channel": 0, "minimum_covered_channels": 1,
+                "minimum_coverage_ratio": 0.9, "required_channel_ids": [],
+                "sources": [{
+                    "id": "source", "url": "https://source.example/list.m3u",
+                    "enabled": True, "output_eligible": True,
+                }],
+            }
+            (root / "config/channels.json").write_text(json.dumps({"channels": channels}), encoding="utf-8")
+            (root / "config/sources.json").write_text(json.dumps(sources), encoding="utf-8")
+            (root / "site/channels.m3u").write_text(
+                "#EXTM3U\n"
+                '#EXTINF:-1 tvg-id="ZJEconomy.cn" tvg-name="浙江经济生活",浙江经济生活\n' + old + "\n"
+                '#EXTINF:-1 tvg-id="ZJEconomy.cn" tvg-name="浙江经济生活",浙江经济生活\n' + other + "\n",
+                encoding="utf-8",
+            )
+            source_text = (
+                "#EXTM3U\n"
+                '#EXTINF:-1 tvg-id="ZJEconomy.cn" tvg-name="浙江经济生活",浙江经济生活\n' + old + "\n"
+                '#EXTINF:-1 tvg-id="ZJEconomy.cn" tvg-name="浙江经济生活",浙江经济生活\n' + fixed + "\n"
+            )
+            output, status = root / "built.m3u", root / "status.txt"
+            with patch.object(playlist, "ROOT", root), patch.object(playlist, "fetch_text", return_value=source_text), \
+                    patch.object(playlist, "resolve_host", return_value=None), \
+                    patch.object(playlist, "probe_hls", return_value=(False, "http_404", other, None, None)) as probe:
+                playlist.build(output, status)
+            entries = playlist.parse_m3u(output.read_text(encoding="utf-8"))
+            self.assertEqual(entries[0]["url"], fixed)
+            self.assertNotIn(old, [entry["url"] for entry in entries])
+            self.assertIn(other, [entry["url"] for entry in entries])
+            self.assertIn("fmt=ts2hls", entries[0]["url"])
+            self.assertNotIn(fixed, [call.args[0] for call in probe.call_args_list])
+            self.assertIn("Selected lines not verified by runner: 2", status.read_text(encoding="utf-8"))
 
     def test_all_sources_failed_is_detected_for_publish_guard(self):
         self.assertTrue(playlist.all_sources_failed([{"id": "a", "failed": "tls"}, {"id": "b", "failed": "timeout"}]))
@@ -155,10 +205,11 @@ class PlaylistTests(unittest.TestCase):
         self.assertFalse(eligibility["maitel2020"])
         self.assertFalse(eligibility["free-tv-china"])
         self.assertFalse(eligibility["kimwang-collect-txt"])
-        self.assertTrue(eligibility["xisohi-zhejiang-mobile"])
-        self.assertFalse(eligibility["imdazui-zhejiang-mobile"])
+        self.assertNotIn("xisohi-zhejiang-mobile", eligibility)
+        self.assertNotIn("imdazui-zhejiang-mobile", eligibility)
+        self.assertNotIn("imdazui-zhejiang-mobile-legacy", eligibility)
 
-    def test_zhejiang_mobile_sources_are_scoped_to_target_channels(self):
+    def test_source_output_and_probe_flags_are_scoped_to_channel_ids(self):
         source = {
             "output_eligible": True,
             "output_eligible_channel_ids": ["ZJEconomy.cn"],
