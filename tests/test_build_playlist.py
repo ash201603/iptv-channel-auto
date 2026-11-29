@@ -109,6 +109,20 @@ class PlaylistTests(unittest.TestCase):
         selected = playlist.select_candidate_lines(candidates + [preferred], 3)
         self.assertEqual(selected[0], preferred)
 
+    def test_multiple_pinned_candidates_keep_configured_order(self):
+        urls = [
+            "https://ali.example/first.m3u8",
+            "http://mobile.example/second.m3u8?fmt=ts2hls",
+            "http://ali.example/third.m3u8",
+        ]
+        candidates = [
+            {"url": url, "pinned": True, "preferred_order": index,
+             "reachable": index == 1, "resolution": 1080 if index == 2 else None,
+             "baseline": False, "secure": url.startswith("https://"), "source_priority": 0}
+            for index, url in enumerate(urls)
+        ]
+        self.assertEqual([item["url"] for item in playlist.select_candidate_lines(candidates, 3)], urls)
+
     def test_channel_url_exclusion_is_specific_to_endpoint(self):
         channel = {"excluded_urls": ["https://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8"]}
         self.assertTrue(playlist.channel_url_is_excluded(channel, "http://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8"))

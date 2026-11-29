@@ -677,7 +677,12 @@
         "浙江教育",
         "浙江教科影院"
       ],
-      "allowed_hosts": []
+      "allowed_hosts": [],
+      "preferred_urls": [
+        "https://ali-m-l.cztv.com/channels/lantian/channel004/1080p.m3u8",
+        "http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221233002/1/index.m3u8?fmt=ts2hls",
+        "http://ali-m-l.cztv.com/channels/lantian/channel04/1080p.m3u8"
+      ]
     },
     {
       "id": "ZJEconomy.cn",
@@ -705,7 +710,12 @@
         "浙江民生",
         "浙江休闲台"
       ],
-      "allowed_hosts": []
+      "allowed_hosts": [],
+      "preferred_urls": [
+        "https://ali-m-l.cztv.com/channels/lantian/channel006/1080p.m3u8",
+        "http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221232996/1/index.m3u8?fmt=ts2hls",
+        "http://ali-m-l.cztv.com/channels/lantian/channel006/720p.m3u8"
+      ]
     },
     {
       "id": "ZJQianjiang.cn",
