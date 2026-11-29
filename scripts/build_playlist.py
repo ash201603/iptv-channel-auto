@@ -353,6 +353,7 @@ def candidate_selection_key(candidate: dict) -> tuple:
     """Honor explicit channel pins, then rank evidence and baseline history."""
     return (
         not candidate.get("pinned", False),
+        int(candidate.get("preferred_order", 0)),
         not candidate.get("reachable", False),
         -(candidate.get("resolution") or 0),
         not candidate.get("baseline", False),
@@ -540,7 +541,7 @@ def build(output: Path, status_path: Path) -> int:
         raise ValueError("all_sources_failed_existing_output_preserved")
 
     for channel in channel_config:
-        for raw_url in channel.get("preferred_urls", []):
+        for preferred_order, raw_url in enumerate(channel.get("preferred_urls", [])):
             if channel_url_is_excluded(channel, raw_url):
                 raise ValueError(f"preferred_url_is_excluded:{channel['id']}")
             url, reason, unprobed = inspect_url(raw_url, channel, check_dns=False)
@@ -551,6 +552,7 @@ def build(output: Path, status_path: Path) -> int:
                 "reachable": False, "secure": url.startswith("https://"),
                 "unprobed": unprobed, "probe_ms": None, "reported_ms": None,
                 "resolution": None, "baseline": False, "pinned": True,
+                "preferred_order": preferred_order,
                 "probe_eligible": False, "output_eligible": True,
                 "sources": ["channel-config-fixed"],
             })
