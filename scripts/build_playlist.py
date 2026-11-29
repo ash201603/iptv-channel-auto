@@ -32,6 +32,8 @@ ATTR = re.compile(r'''([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))''')
 RESOLUTION = re.compile(r"(?<!\d)(2160|1440|1080|720|576|540|480|360)\s*[pi]?\b", re.I)
 NON_LIVE_NAME = re.compile(r"(点播|回放|录播|宣传片|推广|广告|测试画面|测试信号|promo|trailer|\bvod\b)", re.I)
 FIXED_VIDEO_SUFFIXES = (".mp4", ".mkv", ".avi", ".mov", ".webm", ".flv")
+SENSITIVE_QUERY_MARKERS = ("token", "auth", "signature", "secret", "credential", "password", "passwd", "session", "expires", "expiry", "keypair", "hdnts", "xamz")
+SENSITIVE_QUERY_KEYS = {"key", "sig", "sign", "policy"}
 
 
 def read_json(path: Path) -> dict:
@@ -202,8 +204,10 @@ def inspect_url(raw_url: str, channel: dict, check_dns: bool = True) -> tuple[st
     host, multicast_marker = stream_host(parts)
     if not host or (not multicast_marker and (parts.username is not None or parts.password is not None)):
         return None, "url_credentials_or_host_missing", False
-    if parts.query or parts.fragment:
-        return None, "query_or_fragment_rejected", False
+    if parts.fragment:
+        return None, "fragment_rejected", False
+    if has_sensitive_query(parts.query):
+        return None, "sensitive_query_rejected", False
     if parts.scheme.lower() in {"http", "https"} and not parts.path.lower().endswith((".m3u8", ".m3u", ".ts")):
         return None, "not_hls_playlist_url", False
     host_reason = classify_host(host)
@@ -225,7 +229,16 @@ def inspect_url(raw_url: str, channel: dict, check_dns: bool = True) -> tuple[st
         netloc += f":{port}"
     if multicast_marker:
         netloc = "@" + netloc
-    return urllib.parse.urlunsplit((parts.scheme.lower(), netloc, parts.path, "", "")), None, dns_unverified
+    return urllib.parse.urlunsplit((parts.scheme.lower(), netloc, parts.path, parts.query, "")), None, dns_unverified
+
+
+def has_sensitive_query(query: str) -> bool:
+    """Keep ordinary playback options, but never publish credential-like query values."""
+    for key, _ in urllib.parse.parse_qsl(query, keep_blank_values=True):
+        normalized = re.sub(r"[^a-z0-9]", "", key.casefold())
+        if normalized in SENSITIVE_QUERY_KEYS or any(marker in normalized for marker in SENSITIVE_QUERY_MARKERS):
+            return True
+    return False
 
 
 def strip_safe_query_marker(raw_url: str, markers: list[str]) -> str:
@@ -248,8 +261,8 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         parts = urllib.parse.urlsplit(newurl)
         if parts.scheme not in {"http", "https"} or not parts.hostname or not host_is_allowed(parts.hostname, self.allowed_hosts):
             raise urllib.error.URLError("redirect_host_rejected")
-        if parts.query or parts.fragment or parts.username or parts.password:
-            raise urllib.error.URLError("redirect_credentials_or_query_rejected")
+        if parts.fragment or parts.username or parts.password or has_sensitive_query(parts.query):
+            raise urllib.error.URLError("redirect_credentials_or_sensitive_query_rejected")
         reason = classify_host(parts.hostname) or resolve_host(parts.hostname)
         if reason:
             raise urllib.error.URLError("redirect_non_public_host_rejected")
@@ -319,15 +332,22 @@ def match_channel(entry: dict, channels_by_id: dict[str, dict], aliases: dict[st
     return channels_by_id[channel_id], "tvg_id_and_name" if id_matches else "name_only"
 
 
-def endpoint_key(url: str) -> tuple[str, str, str]:
+def endpoint_key(url: str) -> tuple[str, str, str, str]:
     parts = urllib.parse.urlsplit(url)
-    return (parts.hostname.lower() if parts.hostname else "", str(parts.port or ""), parts.path.rstrip("/"))
+    return (parts.hostname.lower() if parts.hostname else "", str(parts.port or ""), parts.path.rstrip("/"), parts.query)
 
 
 def candidate_selection_key(candidate: dict) -> tuple:
     """Rank current evidence first and use baseline history only as a tie-break."""
+    channel_id = candidate.get("channel", {}).get("id", "")
+    source_ids = set(candidate.get("sources", []))
+    zhejiang_mobile_candidate = channel_id in {
+        "ZJPublic.cn", "ZJEducationTech.cn", "ZJEconomy.cn",
+        "ZJMinsheng.cn", "ZJQianjiang.cn", "ZJChildren.cn",
+    } and "xisohi-zhejiang-mobile" in source_ids
     return (
         not candidate.get("reachable", False),
+        0 if zhejiang_mobile_candidate else 1,
         -(candidate.get("resolution") or 0),
         not candidate.get("baseline", False),
         not candidate.get("secure", False),
@@ -374,6 +394,10 @@ def validate_coverage(covered: int, previous: int, minimum: int, ratio: float) -
         raise ValueError(f"coverage_drop_guard:{covered}<{previous}*{ratio}")
 
 
+def all_sources_failed(source_summaries: list[dict]) -> bool:
+    return not source_summaries or all("failed" in item for item in source_summaries)
+
+
 def make_extinf(channel: dict, logo: str) -> str:
     attrs = [f'tvg-id="{channel["id"]}"', f'tvg-name="{channel["name"]}"']
     if logo:
@@ -395,8 +419,9 @@ def validate_output(text: str, channels: list[dict], expected_min: int = 1) -> d
     for entry in entries:
         if not entry.get("url", "").startswith(("http://", "https://", "udp://", "rtp://")):
             raise ValueError("output_has_invalid_stream_url")
-        if "?" in entry["url"] or "#" in entry["url"]:
-            raise ValueError("output_contains_query_or_fragment")
+        parts = urllib.parse.urlsplit(entry["url"])
+        if parts.fragment or has_sensitive_query(parts.query):
+            raise ValueError("output_contains_fragment_or_sensitive_query")
     return dict(counts)
 
 
@@ -452,7 +477,7 @@ def build(output: Path, status_path: Path) -> int:
         try:
             text = fetch_text(source["url"], timeout)
             entries = parse_txt_playlist(text) if source.get("format", "m3u").lower() == "txt" else parse_m3u(text)
-            source_counts = {"id": source.get("id", "unknown"), "fetched": len(entries), "matched": 0, "candidate": 0, "output_eligible": 0, "usage_note": source.get("usage_note", "")}
+            source_counts = {"id": source.get("id", "unknown"), "fetched": len(entries), "matched": 0, "candidate": 0, "probe_eligible": 0, "output_eligible": 0, "usage_note": source.get("usage_note", "")}
             source_summaries.append(source_counts)
         except (OSError, ValueError, urllib.error.URLError, KeyError) as exc:
             reason = str(exc).split(":", 1)[0].replace("\n", " ")[:80] or "fetch_failed"
@@ -471,11 +496,14 @@ def build(output: Path, status_path: Path) -> int:
                 continue
             raw_url = strip_safe_query_marker(entry.get("url", ""), source.get("strip_query_markers", []))
             eligible = bool(source.get("output_eligible", False))
-            url, reason, unprobed_local = inspect_url(raw_url, channel, check_dns=eligible)
+            probe_eligible = bool(source.get("probe_eligible", eligible))
+            url, reason, unprobed_local = inspect_url(raw_url, channel, check_dns=probe_eligible)
             if reason:
                 failures[reason] += 1
                 continue
             source_counts["candidate"] += 1
+            if probe_eligible:
+                source_counts["probe_eligible"] += 1
             if eligible:
                 source_counts["output_eligible"] += 1
             logo = inspect_logo(entry.get("logo", ""), channel) if eligible and entry.get("logo") else ""
@@ -491,9 +519,13 @@ def build(output: Path, status_path: Path) -> int:
                 "reported_ms": entry.get("reported_ms"),
                 "resolution": resolution_hint(entry),
                 "baseline": False,
+                "probe_eligible": probe_eligible,
                 "output_eligible": eligible,
                 "sources": [source.get("id", "unknown")],
             })
+
+    if all_sources_failed(source_summaries):
+        raise ValueError("all_sources_failed_existing_output_preserved")
 
     selected = {}
     remaining_probes = max_probes
@@ -512,15 +544,17 @@ def build(output: Path, status_path: Path) -> int:
                 existing["resolution"] = max(existing.get("resolution") or 0, candidate.get("resolution") or 0) or None
                 existing["source_priority"] = min(existing["source_priority"], candidate["source_priority"])
                 existing["output_eligible"] = existing["output_eligible"] or candidate["output_eligible"]
+                existing["probe_eligible"] = existing.get("probe_eligible", existing["output_eligible"]) or candidate.get("probe_eligible", False)
                 if candidate.get("baseline") and not existing.get("baseline"):
                     candidate["sources"] = existing["sources"]
                     candidate["resolution"] = existing["resolution"]
                     candidate["source_priority"] = existing["source_priority"]
                     unique[key] = candidate
         candidates = [candidate for candidate in unique.values() if candidate["output_eligible"]]
-        candidates.sort(key=candidate_selection_key)
+        probe_candidates = [candidate for candidate in unique.values() if candidate.get("probe_eligible", candidate["output_eligible"])]
+        probe_candidates.sort(key=candidate_selection_key)
         channel_probes = 0
-        for candidate in candidates:
+        for candidate in probe_candidates:
             if channel.get("prefer_hd") and candidate["resolution"] is not None and candidate["resolution"] < 720:
                 failures["explicit_sd_excluded"] += 1
                 candidate["skip"] = True
@@ -599,8 +633,8 @@ def build(output: Path, status_path: Path) -> int:
         if item.get("failed"):
             report.append(f"- {item['id']}: failed ({item['failed']})")
         else:
-            eligibility = "eligible" if item.get("output_eligible", 0) else "candidate-only/no eligible routes"
-            report.append(f"- {item['id']}: fetched {item['fetched']}; matched {item['matched']}; candidates {item['candidate']}; output-eligible {item['output_eligible']} ({eligibility})")
+            eligibility = "publication-eligible" if item.get("output_eligible", 0) else "probe-only"
+            report.append(f"- {item['id']}: fetched {item['fetched']}; matched {item['matched']}; candidates {item['candidate']}; probe-eligible {item.get('probe_eligible', 0)}; output-eligible {item['output_eligible']} ({eligibility})")
             if item.get("usage_note"):
                 report.append(f"  use: {item['usage_note']}")
     report.extend(["", "Failures (counts only; URLs omitted):"])
