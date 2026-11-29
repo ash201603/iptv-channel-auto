@@ -148,6 +148,13 @@ def fetch_text(url: str, timeout: int) -> str:
     raise ValueError("source_encoding_unknown")
 
 
+def source_flag_for_channel(source: dict, flag: str, channel_id: str, default: bool = False) -> bool:
+    if not bool(source.get(flag, default)):
+        return False
+    allowed_ids = source.get(f"{flag}_channel_ids")
+    return allowed_ids is None or channel_id in allowed_ids
+
+
 def host_is_allowed(host: str, suffixes: list[str]) -> bool:
     host = (host or "").rstrip(".").lower()
     if not suffixes:
@@ -495,8 +502,8 @@ def build(output: Path, status_path: Path) -> int:
                 failures["obvious_non_live_excluded"] += 1
                 continue
             raw_url = strip_safe_query_marker(entry.get("url", ""), source.get("strip_query_markers", []))
-            eligible = bool(source.get("output_eligible", False))
-            probe_eligible = bool(source.get("probe_eligible", eligible))
+            eligible = source_flag_for_channel(source, "output_eligible", channel["id"])
+            probe_eligible = source_flag_for_channel(source, "probe_eligible", channel["id"], default=eligible)
             url, reason, unprobed_local = inspect_url(raw_url, channel, check_dns=probe_eligible)
             if reason:
                 failures[reason] += 1
