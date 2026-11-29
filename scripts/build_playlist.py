@@ -344,17 +344,16 @@ def endpoint_key(url: str) -> tuple[str, str, str, str]:
     return (parts.hostname.lower() if parts.hostname else "", str(parts.port or ""), parts.path.rstrip("/"), parts.query)
 
 
+def channel_url_is_excluded(channel: dict, url: str) -> bool:
+    key = endpoint_key(url)
+    return any(endpoint_key(excluded) == key for excluded in channel.get("excluded_urls", []))
+
+
 def candidate_selection_key(candidate: dict) -> tuple:
-    """Rank current evidence first and use baseline history only as a tie-break."""
-    channel_id = candidate.get("channel", {}).get("id", "")
-    source_ids = set(candidate.get("sources", []))
-    zhejiang_mobile_candidate = channel_id in {
-        "ZJPublic.cn", "ZJEducationTech.cn", "ZJEconomy.cn",
-        "ZJMinsheng.cn", "ZJQianjiang.cn", "ZJChildren.cn",
-    } and "xisohi-zhejiang-mobile" in source_ids
+    """Honor explicit channel pins, then rank evidence and baseline history."""
     return (
+        not candidate.get("pinned", False),
         not candidate.get("reachable", False),
-        0 if zhejiang_mobile_candidate else 1,
         -(candidate.get("resolution") or 0),
         not candidate.get("baseline", False),
         not candidate.get("secure", False),
@@ -467,6 +466,9 @@ def build(output: Path, status_path: Path) -> int:
             if not channel or is_obviously_non_live(entry):
                 continue
             raw_url = entry.get("url", "")
+            if channel_url_is_excluded(channel, raw_url):
+                failures["channel_url_excluded"] += 1
+                continue
             _, reason, unprobed = inspect_url(raw_url, channel, check_dns=False)
             if reason:
                 failures[f"baseline_{reason}"] += 1
@@ -502,6 +504,9 @@ def build(output: Path, status_path: Path) -> int:
                 failures["obvious_non_live_excluded"] += 1
                 continue
             raw_url = strip_safe_query_marker(entry.get("url", ""), source.get("strip_query_markers", []))
+            if channel_url_is_excluded(channel, raw_url):
+                failures["channel_url_excluded"] += 1
+                continue
             eligible = source_flag_for_channel(source, "output_eligible", channel["id"])
             probe_eligible = source_flag_for_channel(source, "probe_eligible", channel["id"], default=eligible)
             url, reason, unprobed_local = inspect_url(raw_url, channel, check_dns=probe_eligible)
@@ -534,6 +539,22 @@ def build(output: Path, status_path: Path) -> int:
     if all_sources_failed(source_summaries):
         raise ValueError("all_sources_failed_existing_output_preserved")
 
+    for channel in channel_config:
+        for raw_url in channel.get("preferred_urls", []):
+            if channel_url_is_excluded(channel, raw_url):
+                raise ValueError(f"preferred_url_is_excluded:{channel['id']}")
+            url, reason, unprobed = inspect_url(raw_url, channel, check_dns=False)
+            if reason:
+                raise ValueError(f"invalid_preferred_url:{channel['id']}:{reason}")
+            found[channel["id"]].append({
+                "channel": channel, "url": url, "logo": "", "source_priority": 0,
+                "reachable": False, "secure": url.startswith("https://"),
+                "unprobed": unprobed, "probe_ms": None, "reported_ms": None,
+                "resolution": None, "baseline": False, "pinned": True,
+                "probe_eligible": False, "output_eligible": True,
+                "sources": ["channel-config-fixed"],
+            })
+
     selected = {}
     remaining_probes = max_probes
     max_probes_per_channel = max(0, int(source_config.get("max_probes_per_channel", 2)))
@@ -547,12 +568,21 @@ def build(output: Path, status_path: Path) -> int:
                 unique[key] = candidate
             else:
                 existing = unique[key]
+                existing_was_pinned = existing.get("pinned", False)
                 existing["sources"] = sorted(set(existing["sources"] + candidate["sources"]))
                 existing["resolution"] = max(existing.get("resolution") or 0, candidate.get("resolution") or 0) or None
                 existing["source_priority"] = min(existing["source_priority"], candidate["source_priority"])
                 existing["output_eligible"] = existing["output_eligible"] or candidate["output_eligible"]
                 existing["probe_eligible"] = existing.get("probe_eligible", existing["output_eligible"]) or candidate.get("probe_eligible", False)
-                if candidate.get("baseline") and not existing.get("baseline"):
+                existing["pinned"] = existing.get("pinned", False) or candidate.get("pinned", False)
+                if candidate.get("pinned") and not existing_was_pinned:
+                    candidate["sources"] = existing["sources"]
+                    candidate["resolution"] = existing["resolution"]
+                    candidate["source_priority"] = existing["source_priority"]
+                    candidate["output_eligible"] = existing["output_eligible"]
+                    candidate["probe_eligible"] = False
+                    unique[key] = candidate
+                elif candidate.get("baseline") and not existing.get("baseline"):
                     candidate["sources"] = existing["sources"]
                     candidate["resolution"] = existing["resolution"]
                     candidate["source_priority"] = existing["source_priority"]

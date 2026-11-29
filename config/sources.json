@@ -102,43 +102,6 @@
       "enabled": true,
       "output_eligible": false,
       "usage_note": "No repository license found; README describes personal learning and technical exchange. Candidate only pending redistribution permission."
-    },
-    {
-      "id": "xisohi-zhejiang-mobile",
-      "name": "xisohi/CHINA-IPTV Zhejiang Mobile playlist",
-      "url": "https://raw.githubusercontent.com/xisohi/CHINA-IPTV/main/Unicast/zhejiang/mobile.txt",
-      "format": "txt",
-      "priority": 44,
-      "enabled": true,
-      "probe_eligible": true,
-      "probe_eligible_channel_ids": ["ZJQianjiang.cn", "ZJEconomy.cn", "ZJEducationTech.cn", "ZJMinsheng.cn", "ZJPublic.cn", "ZJChildren.cn"],
-      "output_eligible": true,
-      "output_eligible_channel_ids": ["ZJQianjiang.cn", "ZJEconomy.cn", "ZJEducationTech.cn", "ZJMinsheng.cn", "ZJPublic.cn", "ZJChildren.cn"],
-      "usage_note": "README describes using captured stream URLs on end-user devices without IPTV activation; personal playlist inclusion authorized by the project owner."
-    },
-    {
-      "id": "imdazui-zhejiang-mobile",
-      "name": "imDazui Zhejiang Mobile playlist",
-      "url": "https://raw.githubusercontent.com/imDazui/Tvlist-awesome-m3u-m3u8/master/m3u/%E6%B5%99%E6%B1%9F%E7%A7%BB%E5%8A%A8.m3u",
-      "format": "m3u",
-      "priority": 45,
-      "enabled": true,
-      "probe_eligible": true,
-      "probe_eligible_channel_ids": ["ZJQianjiang.cn", "ZJEconomy.cn", "ZJEducationTech.cn", "ZJMinsheng.cn", "ZJPublic.cn", "ZJChildren.cn"],
-      "output_eligible": false,
-      "usage_note": "Candidate only: upstream describes these as Zhejiang Mobile network routes; not suitable for public output without confirming cross-network use."
-    },
-    {
-      "id": "imdazui-zhejiang-mobile-legacy",
-      "name": "imDazui historical Zhejiang Mobile playlist",
-      "url": "https://raw.githubusercontent.com/imDazui/Tvlist-awesome-m3u-m3u8/master/m3u/%E6%B5%99%E6%B1%9F%E7%A7%BB%E5%8A%A8IPTV.m3u",
-      "format": "m3u",
-      "priority": 46,
-      "enabled": true,
-      "probe_eligible": true,
-      "probe_eligible_channel_ids": ["ZJQianjiang.cn", "ZJEconomy.cn", "ZJEducationTech.cn", "ZJMinsheng.cn", "ZJPublic.cn", "ZJChildren.cn"],
-      "output_eligible": false,
-      "usage_note": "Historical candidate only; includes legacy provider-specific IP routes and is excluded from public output pending reachability and use-condition checks."
     }
   ]
 }

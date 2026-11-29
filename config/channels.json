@@ -647,7 +647,13 @@
         "浙江公共",
         "浙江新闻"
       ],
-      "allowed_hosts": []
+      "allowed_hosts": [],
+      "preferred_urls": [
+        "http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221233052/1/index.m3u8?fmt=ts2hls"
+      ],
+      "excluded_urls": [
+        "https://ali-m-l.cztv.com/channels/lantian/channel007/1080p.m3u8"
+      ]
     },
     {
       "id": "ZJInternational.cn",
@@ -682,7 +688,13 @@
         "浙江经济",
         "浙江经视"
       ],
-      "allowed_hosts": []
+      "allowed_hosts": [],
+      "preferred_urls": [
+        "http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221233008/1/index.m3u8?fmt=ts2hls"
+      ],
+      "excluded_urls": [
+        "https://ali-m-l.cztv.com/channels/lantian/channel003/1080p.m3u8"
+      ]
     },
     {
       "id": "ZJMinsheng.cn",
@@ -706,7 +718,13 @@
         "钱江都市",
         "钱江"
       ],
-      "allowed_hosts": []
+      "allowed_hosts": [],
+      "preferred_urls": [
+        "http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221233005/1/index.m3u8?fmt=ts2hls"
+      ],
+      "excluded_urls": [
+        "https://ali-m-l.cztv.com/channels/lantian/channel002/1080p.m3u8"
+      ]
     },
     {
       "id": "ZJChildren.cn",
@@ -716,7 +734,13 @@
         "浙江少儿",
         "浙江儿童"
       ],
-      "allowed_hosts": []
+      "allowed_hosts": [],
+      "preferred_urls": [
+        "http://hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221233011/1/index.m3u8?fmt=ts2hls"
+      ],
+      "excluded_urls": [
+        "https://ali-m-l.cztv.com/channels/lantian/channel008/1080p.m3u8"
+      ]
     },
     {
       "id": "ZJShaoxingFilm.cn",
