@@ -37,6 +37,38 @@ class PlaylistTests(unittest.TestCase):
     def test_fixed_video_is_excluded(self):
         self.assertTrue(playlist.is_obviously_non_live({"name": "CCTV-1", "display": "CCTV-1", "url": "https://example.org/test.mp4"}))
 
+    def test_runner_404_is_unverified_but_410_is_invalid(self):
+        self.assertFalse(playlist.is_explicitly_invalid_probe("http_404"))
+        self.assertTrue(playlist.is_explicitly_invalid_probe("http_410"))
+
+    def test_reachable_new_line_can_replace_baseline_in_full_channel(self):
+        candidates = [
+            {"url": f"https://old{i}.example/live.m3u8", "baseline": True, "reachable": False, "resolution": 720, "secure": True, "source_priority": 100}
+            for i in range(3)
+        ]
+        new_line = {"url": "https://new.example/live.m3u8", "baseline": False, "reachable": True, "resolution": 720, "secure": True, "source_priority": 40}
+        selected = playlist.select_candidate_lines(candidates + [new_line], 3)
+        self.assertIn(new_line, selected)
+        self.assertEqual(len(selected), 3)
+
+    def test_unverified_higher_resolution_candidate_can_compete(self):
+        candidates = [
+            {"url": f"https://old{i}.example/live.m3u8", "baseline": True, "reachable": False, "resolution": 720, "secure": True, "source_priority": 100}
+            for i in range(3)
+        ]
+        new_line = {"url": "https://new.example/live.m3u8", "baseline": False, "reachable": False, "resolution": 1080, "secure": True, "source_priority": 40}
+        selected = playlist.select_candidate_lines(candidates + [new_line], 3)
+        self.assertIn(new_line, selected)
+
+    def test_source_publication_is_explicit(self):
+        config = playlist.read_json(playlist.ROOT / "config/sources.json")
+        self.assertTrue(all("output_eligible" in source for source in config["sources"]))
+        eligibility = {source["id"]: source["output_eligible"] for source in config["sources"]}
+        self.assertTrue(eligibility["vbskycn"])
+        self.assertFalse(eligibility["maitel2020"])
+        self.assertFalse(eligibility["free-tv-china"])
+        self.assertFalse(eligibility["kimwang-collect-txt"])
+
 
 if __name__ == "__main__":
     unittest.main()
